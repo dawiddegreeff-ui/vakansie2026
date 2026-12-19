@@ -151,6 +151,10 @@ nav button.on{color:var(--navy);font-weight:700}
           <div class="stat"><div class="k" id="pVoorLbl">Voor op petrol</div><div class="v" id="pVoor">R 0</div></div>
         </div>
         <div class="bar" id="pBar"><div style="width:0"></div><span class="tick" style="left:0"></span></div>
+        <div class="row" style="margin-top:12px">
+          <div class="stat"><div class="k">Werklike km per liter</div><div class="v" id="pKmpl">–</div></div>
+          <div class="stat"><div class="k">Werklike prys per liter</div><div class="v" id="pPrys">–</div></div>
+        </div>
         <p class="muted" style="margin-top:8px">Die balk is wat julle ingegooi het; die streep is wat teen vandag begroot is volgens die rit-datums. Net ná 'n volmaak is julle gewoonlik agter, want die tenk is vol vir die volgende ritte.</p>
       </div>
       <div class="card"><table id="pRitte"></table></div>
@@ -162,6 +166,11 @@ nav button.on{color:var(--navy);font-weight:700}
         <select class="rekSel"></select>
         <label class="f" for="fBedrag">Bedrag (R)</label>
         <input type="number" id="fBedrag" inputmode="decimal" step="any" placeholder="0">
+        <label class="f" for="fLiter">Liter ingegooi (opsioneel)</label>
+        <input type="number" id="fLiter" inputmode="decimal" step="0.01" placeholder="bv. 38.5">
+        <label class="f" for="fTrip">Trip A-km sedert vorige volmaak (opsioneel)</label>
+        <input type="number" id="fTrip" inputmode="decimal" step="0.1" placeholder="bv. 560">
+        <p class="muted" style="margin-top:6px">Maak elke keer vol en stel Trip A daarna terug na 0. By die eerste volmaak laat jy Trip A leeg. Met liter en Trip A reken die app julle werklike km per liter en petrolprys uit.</p>
         <button class="btn coral" id="fVoeg">Stoor volmaak</button>
       </div>
       <div class="card" id="pLog"></div>
@@ -282,6 +291,9 @@ nav button.on{color:var(--navy);font-weight:700}
   const MAANDE = ['Jan', 'Feb', 'Mrt', 'Apr', 'Mei', 'Jun', 'Jul', 'Aug', 'Sep', 'Okt', 'Nov', 'Des'];
   const mooi = s => { const d = parse(s); return DAE[d.getDay()] + ' ' + d.getDate() + ' ' + MAANDE[d.getMonth()]; };
   const vandag = () => iso(new Date());
+  const tag = (n, k) => { const m = String(n || '').match(new RegExp('\\[' + k + ':([\\d.]+)\\]')); return m ? Number(m[1]) : 0; };
+  const notaSkoon = n => String(n || '').replace(/\s*\[(L|km):[\d.]+\]/g, '').trim();
+  const dec = (n, d) => n.toFixed(d).replace('.', ',');
   const toast = t => { const el = $('toast'); el.textContent = t; el.classList.add('show'); setTimeout(() => el.classList.remove('show'), 2200); };
   const showErr = t => { const el = $('err'); el.textContent = t; el.classList.toggle('hide', !t); };
 
@@ -396,15 +408,21 @@ nav button.on{color:var(--navy);font-weight:700}
     const sRye = sDae.filter(d => d <= vd).map(d => ({d, s: beginTot + uit.filter(u => u.Datum <= d).reduce((a, u) => a + teken_(u), 0)}));
     // km
     const kmLys = uit.filter(u => u.Soort === 'Km');
-    const kmpl = num(inst2.KmPerLiter || 14) || 14;
-    const prys = num(inst2.Petrolprys || 26.5) || 26.5;
+    const metL = petrol.filter(u => tag(u.Nota, 'L') > 0);
+    const sL = metL.reduce((a, u) => a + tag(u.Nota, 'L'), 0);
+    const metTrip = metL.filter(u => tag(u.Nota, 'km') > 0);
+    const sTripL = metTrip.reduce((a, u) => a + tag(u.Nota, 'L'), 0);
+    const kmplW = sTripL > 0 ? metTrip.reduce((a, u) => a + tag(u.Nota, 'km'), 0) / sTripL : 0;
+    const prysW = sL > 0 ? metL.reduce((a, u) => a + num(u.Bedrag), 0) / sL : 0;
+    const kmpl = kmplW || num(inst2.KmPerLiter || 14) || 14;
+    const prys = prysW || num(inst2.Petrolprys || 26.5) || 26.5;
     const randPerKm = prys / kmpl;
     const kmTot = kmLys.reduce((a, u) => a + num(u.Bedrag), 0);
     const kptEinde = (data.ritte || []).filter(r => /Kaapstad|stad/i.test(r.Rit)).reduce((a, r) => (r.Tot > a ? r.Tot : a), '2027-01-02');
     const kmKpt = kmLys.filter(u => u.Datum <= kptEinde).reduce((a, u) => a + num(u.Bedrag), 0);
     const kptBegroot = (data.ritte || []).filter(r => /Kaapstad|stad/i.test(r.Rit)).reduce((a, r) => a + num(r.Begroot), 0);
     const kmKptB = Math.round(kptBegroot / randPerKm);
-    return {kmLys, kmTot, kmKpt, kmKptB, randPerKm, kmpl, prys, limiet, dae, vd, rye, poel: loop, perDag, petrol, pIn, ritte, pBegroot, pTot, wens, uWerklik, uDiff, uit,
+    return {kmplW, prysW, nTrip: metTrip.length, kmLys, kmTot, kmKpt, kmKptB, randPerKm, kmpl, prys, limiet, dae, vd, rye, poel: loop, perDag, petrol, pIn, ritte, pBegroot, pTot, wens, uWerklik, uDiff, uit,
             reks, totaal, verwagIn, kats, nieIngetik, plan, verwag, buffer, janDae, perDagJan, sDae, sRye, einde};
   }
 
@@ -482,9 +500,12 @@ nav button.on{color:var(--navy);font-weight:700}
       b.ritte.map(r => '<tr><td>' + esc(r.rit) + '</td><td class="r">' + R(r.begroot) + '</td></tr>').join('') +
       '<tr><td><b>Totaal</b></td><td class="r"><b>' + R(b.pBegroot) + '</b></td></tr>';
     const pl = b.petrol.slice().sort((x, y) => (y.Datum + y.Tyd).localeCompare(x.Datum + x.Tyd));
-    $('pLog').innerHTML = pl.length ? '<table><tr><th>Datum</th><th>Wie</th><th class="r">Bedrag</th></tr>' +
-      pl.map(u => '<tr><td>' + mooi(u.Datum) + '</td><td>' + esc(u.Wie) + '</td><td class="r">' + R(num(u.Bedrag)) + '</td></tr>').join('') + '</table>'
+    $('pLog').innerHTML = pl.length ? '<table><tr><th>Datum</th><th class="r">Liter</th><th class="r">km/L</th><th class="r">Bedrag</th></tr>' +
+      pl.map(u => { const L = tag(u.Nota, 'L'), t = tag(u.Nota, 'km');
+        return '<tr><td>' + mooi(u.Datum) + '<div class="muted" style="font-size:12px">' + esc(u.Wie) + '</div></td><td class="r">' + (L ? dec(L, 1) : '–') + '</td><td class="r">' + (L && t ? dec(t / L, 1) : '–') + '</td><td class="r">' + R(num(u.Bedrag)) + '</td></tr>'; }).join('') + '</table>'
       : '<p class="muted">Nog geen volmaak gestoor nie.</p>';
+    $('pKmpl').textContent = b.kmplW ? dec(b.kmplW, 1) + ' km/L' : '–';
+    $('pPrys').textContent = b.prysW ? 'R ' + dec(b.prysW, 2) : '–';
     // km
     const km1 = n => (Math.round(n * 10) / 10).toLocaleString('en-ZA') + ' km';
     $('kTot').textContent = km1(b.kmTot);
@@ -494,7 +515,7 @@ nav button.on{color:var(--navy);font-weight:700}
     $('kKpt').className = 'v ' + (b.kmKpt <= b.kmKptB ? 'good' : 'bad');
     $('kBar').firstElementChild.style.width = (b.kmKptB ? Math.min(100, b.kmKpt * 100 / b.kmKptB) : 0) + '%';
     $('kBar').firstElementChild.style.background = b.kmKpt > b.kmKptB ? 'var(--coral)' : 'var(--navy)';
-    $('kUitleg').textContent = 'Teen ' + b.kmpl + ' km per liter en R' + b.prys.toFixed(2).replace('.', ',') + ' per liter kos elke km sowat R' + b.randPerKm.toFixed(2).replace('.', ',') + '. Die Kaapstad-petrolbegroting dek dus sowat ' + km1(b.kmKptB) + ' se ry. Dit is ’n skatting; die volmaak-bedrae bo is wat julle werklik betaal het.';
+    $('kUitleg').textContent = (b.kmplW ? 'Volgens julle eie volmaak-syfers: ' : 'Skatting: ') + 'teen ' + dec(b.kmpl, 1) + ' km per liter en R' + b.prys.toFixed(2).replace('.', ',') + ' per liter kos elke km sowat R' + b.randPerKm.toFixed(2).replace('.', ',') + '. Die Kaapstad-petrolbegroting dek dus sowat ' + km1(b.kmKptB) + ' se ry. Dit is ’n skatting; die volmaak-bedrae bo is wat julle werklik betaal het.';
     const kl = b.kmLys.slice().sort((x, y) => (y.Datum + y.Tyd).localeCompare(x.Datum + x.Tyd));
     $('kLog').innerHTML = kl.length ? '<table><tr><th>Datum</th><th>Waarheen</th><th class="r">Km</th></tr>' +
       kl.map(u => '<tr><td>' + mooi(u.Datum) + '</td><td>' + esc(u.Nota) + '</td><td class="r">' + km1(num(u.Bedrag)) + '</td></tr>').join('') + '</table>'
@@ -505,7 +526,7 @@ nav button.on{color:var(--navy);font-weight:700}
     const wensNaam = new Map((data.wenslys || []).map(w => [w.ID, w.Item]));
     const al = b.uit.slice().sort((x, y) => (y.Datum + y.Tyd).localeCompare(x.Datum + x.Tyd));
     $('lAlles').innerHTML = al.length ? al.map(u => '<div class="item"><div class="h"><div><div class="t' + (u.Soort === 'Inkomste' ? ' inc' : '') + '">' + (u.Soort === 'Km' ? (Math.round(num(u.Bedrag) * 10) / 10).toLocaleString('en-ZA') + ' km' : (u.Soort === 'Inkomste' ? '+' : '') + R(num(u.Bedrag))) + ' · ' + esc(u.Soort === 'Km' ? 'Rit' : u.Soort) + '</div>' +
-      '<div class="muted">' + mooi(u.Datum) + ' · ' + esc(u.Wie) + ' · ' + esc(u.Rekening || '') + ' se rek.' + (u.WensID ? ' · ' + esc(wensNaam.get(u.WensID) || '') : '') + (u.Nota ? ' · ' + esc(u.Nota) : '') + '</div></div>' +
+      '<div class="muted">' + mooi(u.Datum) + ' · ' + esc(u.Wie) + ' · ' + esc(u.Rekening || '') + ' se rek.' + (u.WensID ? ' · ' + esc(wensNaam.get(u.WensID) || '') : '') + (notaSkoon(u.Nota) ? ' · ' + esc(notaSkoon(u.Nota)) : '') + (tag(u.Nota, 'L') ? ' · ' + dec(tag(u.Nota, 'L'), 1) + ' L' : '') + (tag(u.Nota, 'km') ? ' · Trip ' + dec(tag(u.Nota, 'km'), 1) + ' km' : '') + '</div></div>' +
       '<button class="small" data-del="' + esc(u.ID) + '" aria-label="Verwyder">×</button></div></div>').join('')
       : '<p class="muted">Nog niks ingetik nie.</p>';
     const ew = $('eWens'), ewv = ew.value;
@@ -578,8 +599,11 @@ nav button.on{color:var(--navy);font-weight:700}
   $('fVoeg').addEventListener('click', async () => {
     const bedrag = num($('fBedrag').value);
     if (!bedrag) { toast('Tik eers \'n bedrag in'); return; }
-    const ok = await voegBy({datum: $('fDatum').value || vandag(), soort: 'Petrol', bedrag}, $('fVoeg'), 'Volmaak van ' + R(bedrag) + ' gestoor');
-    if (ok) $('fBedrag').value = '';
+    const L = num($('fLiter').value), t = num($('fTrip').value);
+    if (t > 0 && !(L > 0)) { toast('Tik ook die liter in om km per liter te kan reken'); return; }
+    const nota = (L > 0 ? '[L:' + L + ']' : '') + (t > 0 ? ' [km:' + t + ']' : '');
+    const ok = await voegBy({datum: $('fDatum').value || vandag(), soort: 'Petrol', bedrag, nota: nota.trim()}, $('fVoeg'), 'Volmaak van ' + R(bedrag) + ' gestoor');
+    if (ok) { $('fBedrag').value = ''; $('fLiter').value = ''; $('fTrip').value = ''; }
   });
   $('kVoeg').addEventListener('click', async () => {
     let km = num($('kKm').value);
