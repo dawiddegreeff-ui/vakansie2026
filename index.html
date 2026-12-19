@@ -104,6 +104,10 @@ nav button.on{color:var(--navy);font-weight:700}
           <div class="stat"><div class="k">Oor vir die dag</div><div class="v" id="vOor">R 0</div></div>
         </div>
       </div>
+      <div class="card">
+        <div style="font-weight:700;color:var(--navy)" id="vLogKop">Transaksies</div>
+        <div id="vLog"></div>
+      </div>
       <h2>Voeg 'n uitgawe by</h2>
       <div class="card">
         <label class="f" for="eDatum">Datum</label>
@@ -260,6 +264,7 @@ nav button.on{color:var(--navy);font-weight:700}
   <p class="muted" style="margin-top:8px">Die deel-skakel bevat die geheime skakel en kode. Stuur dit net vir julle gesin.</p>
   <button class="btn ghost" id="iTerug">Terug</button>
   <button class="btn ghost" id="iUit" style="color:var(--bad)">Meld af op hierdie foon</button>
+  <p class="muted" style="margin-top:16px;text-align:center">App-weergawe 2026-12-19d</p>
 </div>
 
 <nav id="nav" class="hide">
@@ -305,6 +310,23 @@ nav button.on{color:var(--navy);font-weight:700}
     history.replaceState(null, '', location.pathname);
   }
 
+  // ---------- datums regmaak ----------
+  // Google Sheets maak soms 'n regte datum van "2026-12-19"; dan kom dit as lang teks terug.
+  const normDatum = v => {
+    const t = String(v || '');
+    if (/^\d{4}-\d{2}-\d{2}/.test(t)) return t.slice(0, 10);
+    const d = new Date(t);
+    return isNaN(d) ? t : iso(d);
+  };
+  const skoonmaak = j => {
+    (j.uitgawes || []).forEach(u => { u.Datum = normDatum(u.Datum); });
+    (j.ritte || []).forEach(r => { r.Van = normDatum(r.Van); r.Tot = normDatum(r.Tot); });
+    (j.rekeninge || []).forEach(r => { r.Salarisdatum = normDatum(r.Salarisdatum); });
+    if (j.instellings) ['Begin', 'Einde', 'SaldoEinde'].forEach(k => { if (j.instellings[k]) j.instellings[k] = normDatum(j.instellings[k]); });
+    return j;
+  };
+  if (data) skoonmaak(data);
+
   // ---------- netwerk ----------
   async function laai() {
     if (busy) return;
@@ -313,7 +335,7 @@ nav button.on{color:var(--navy);font-weight:700}
       const r = await fetch(cfg.url + (cfg.url.includes('?') ? '&' : '?') + 'kode=' + encodeURIComponent(cfg.kode), {cache: 'no-store'});
       const j = await r.json();
       if (j.fout) throw new Error(j.fout);
-      data = j; localStorage.setItem(LS.data, JSON.stringify(j)); showErr('');
+      data = skoonmaak(j); localStorage.setItem(LS.data, JSON.stringify(j)); showErr('');
       teken();
     } catch (e) {
       showErr('Kon nie die nuutste data kry nie (' + e.message + '). ' + (data ? 'Jy sien die laaste gestoorde syfers.' : ''));
@@ -324,7 +346,7 @@ nav button.on{color:var(--navy);font-weight:700}
     const r = await fetch(cfg.url, {method: 'POST', headers: {'Content-Type': 'text/plain;charset=utf-8'}, body: JSON.stringify(lyf)});
     const j = await r.json();
     if (j.fout) throw new Error(j.fout);
-    data = j; localStorage.setItem(LS.data, JSON.stringify(j)); showErr('');
+    data = skoonmaak(j); localStorage.setItem(LS.data, JSON.stringify(j)); showErr('');
     teken();
   }
   async function voegBy(lyf, knop, sukses) {
@@ -524,11 +546,32 @@ nav button.on{color:var(--navy);font-weight:700}
     $('lDae').innerHTML = '<tr><th>Dag</th><th class="r">Spandeer</th><th class="r">Oor</th><th class="r">Poel</th></tr>' +
       b.rye.slice().reverse().map(r => '<tr><td>' + mooi(r.d) + '</td><td class="r">' + R(r.sp) + '</td><td class="r ' + (r.oor >= 0 ? 'good' : 'bad') + '">' + R(r.oor) + '</td><td class="r"><b>' + R(r.poel) + '</b></td></tr>').join('');
     const wensNaam = new Map((data.wenslys || []).map(w => [w.ID, w.Item]));
-    const al = b.uit.slice().sort((x, y) => (y.Datum + y.Tyd).localeCompare(x.Datum + x.Tyd));
-    $('lAlles').innerHTML = al.length ? al.map(u => '<div class="item"><div class="h"><div><div class="t' + (u.Soort === 'Inkomste' ? ' inc' : '') + '">' + (u.Soort === 'Km' ? (Math.round(num(u.Bedrag) * 10) / 10).toLocaleString('en-ZA') + ' km' : (u.Soort === 'Inkomste' ? '+' : '') + R(num(u.Bedrag))) + ' · ' + esc(u.Soort === 'Km' ? 'Rit' : u.Soort) + '</div>' +
-      '<div class="muted">' + mooi(u.Datum) + ' · ' + esc(u.Wie) + ' · ' + esc(u.Rekening || '') + ' se rek.' + (u.WensID ? ' · ' + esc(wensNaam.get(u.WensID) || '') : '') + (notaSkoon(u.Nota) ? ' · ' + esc(notaSkoon(u.Nota)) : '') + (tag(u.Nota, 'L') ? ' · ' + dec(tag(u.Nota, 'L'), 1) + ' L' : '') + (tag(u.Nota, 'km') ? ' · Trip ' + dec(tag(u.Nota, 'km'), 1) + ' km' : '') + '</div></div>' +
-      '<button class="small" data-del="' + esc(u.ID) + '" aria-label="Verwyder">×</button></div></div>').join('')
-      : '<p class="muted">Nog niks ingetik nie.</p>';
+    const POELS = ['Kos', 'Uitstappie', 'Uiteet', 'Lekkers', 'Parkeer'];
+    const inskrywing = (u, metDatum) => '<div class="item"><div class="h"><div style="min-width:0">' +
+      '<div class="t' + (u.Soort === 'Inkomste' ? ' inc' : '') + '">' + (notaSkoon(u.Nota) ? esc(notaSkoon(u.Nota)) : esc(u.Soort === 'Km' ? 'Rit' : u.Soort)) + '</div>' +
+      '<div class="muted">' + esc(u.Soort === 'Km' ? 'Rit' : u.Soort) + (POELS.includes(u.Soort) ? '' : (u.Soort === 'Km' ? '' : ' (nie teen R900)')) +
+        (metDatum ? ' · ' + mooi(u.Datum) : '') + ' · ' + esc(u.Wie) + (u.Soort === 'Km' ? '' : ' · ' + esc(u.Rekening || '') + ' se rek.') +
+        (u.WensID ? ' · ' + esc(wensNaam.get(u.WensID) || '') : '') + (tag(u.Nota, 'L') ? ' · ' + dec(tag(u.Nota, 'L'), 1) + ' L' : '') + (tag(u.Nota, 'km') ? ' · Trip ' + dec(tag(u.Nota, 'km'), 1) + ' km' : '') + '</div></div>' +
+      '<div style="display:flex;align-items:center;gap:8px;flex-shrink:0"><b' + (u.Soort === 'Inkomste' ? ' class="inc"' : '') + '>' +
+        (u.Soort === 'Km' ? dec(num(u.Bedrag), 1) + ' km' : (u.Soort === 'Inkomste' ? '+' : '') + 'R ' + dec(num(u.Bedrag), 2)) + '</b>' +
+      '<button class="small" data-del="' + esc(u.ID) + '" aria-label="Verwyder">×</button></div></div></div>';
+    const sorteer = a => a.slice().sort((x, y) => (y.Datum + y.Tyd).localeCompare(x.Datum + x.Tyd));
+    // vandag se transaksies (vir die gekose datum)
+    const dagLys = sorteer(b.uit.filter(u => u.Datum === kies));
+    const dagPoel = dagLys.filter(u => POELS.includes(u.Soort)).reduce((a, u) => a + num(u.Bedrag), 0);
+    $('vLogKop').textContent = 'Transaksies op ' + mooi(kies) + (dagLys.length ? ' · teen R900: R ' + dec(dagPoel, 2) : '');
+    $('vLog').innerHTML = dagLys.length ? dagLys.map(u => inskrywing(u, false)).join('') : '<p class="muted" style="margin-top:8px">Nog niks vir hierdie dag nie.</p>';
+    // alle inskrywings, per dag gegroepeer
+    const datums = [...new Set(b.uit.map(u => u.Datum))].sort().reverse();
+    $('lAlles').innerHTML = datums.length ? datums.map(d => {
+      const lys = sorteer(b.uit.filter(u => u.Datum === d));
+      const sp = lys.filter(u => POELS.includes(u.Soort)).reduce((a, u) => a + num(u.Bedrag), 0);
+      const binne = b.perDag.has(d);
+      return '<div style="margin:14px 0 4px;padding-bottom:6px;border-bottom:2px solid var(--navy);display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap">' +
+        '<b style="color:var(--navy)">' + mooi(d) + '</b><span class="muted">teen R900: <b>R ' + dec(sp, 2) + '</b>' +
+        (binne ? ' · oor <b class="' + (b.limiet - sp >= 0 ? 'good' : 'bad') + '">' + R(b.limiet - sp) + '</b>' : '') + '</span></div>' +
+        lys.map(u => inskrywing(u, false)).join('');
+    }).join('') : '<p class="muted">Nog niks ingetik nie.</p>';
     const ew = $('eWens'), ewv = ew.value;
     ew.innerHTML = '<option value="">Nee, net \'n gewone uitgawe</option>' +
       (data.wenslys || []).filter(w => w.Doen === 'Ja').map(w => '<option value="' + esc(w.ID) + '">' + esc(w.Item) + '</option>').join('');
@@ -653,7 +696,7 @@ nav button.on{color:var(--navy);font-weight:700}
     try { await stuur({aksie: 'voegby', wie: cfg.wie, rekening: naam, datum: vandag(), soort: 'Regstelling', bedrag: verskil, nota: 'Bank wys ' + R(num(veld.value))}); toast('Regstelling van ' + R(verskil) + ' gestoor'); }
     catch (er) { showErr(er.message); st.disabled = false; }
   });
-  $('lAlles').addEventListener('click', async e => {
+  document.addEventListener('click', async e => {
     const k = e.target.closest('[data-del]'); if (!k) return;
     if (!confirm('Verwyder hierdie inskrywing?')) return;
     k.disabled = true;
