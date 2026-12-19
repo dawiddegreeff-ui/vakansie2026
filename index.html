@@ -114,7 +114,7 @@ nav button.on{color:var(--navy);font-weight:700}
         <input type="date" id="eDatum">
         <label class="f">Soort</label>
         <div class="seg" id="eSoort">
-          <button data-v="Kos" class="on">Kos</button><button data-v="Uitstappie">Uitstappie</button><button data-v="Uiteet">Uiteet</button><button data-v="Lekkers">Lekkers</button><button data-v="Parkeer">Parkeer</button><button data-v="Blyplek">Blyplek</button><button data-v="Ander">Ander</button>
+          <button data-v="Kos" class="on">Kos</button><button data-v="Uitstappie">Uitstappie</button><button data-v="Uiteet">Uiteet</button><button data-v="Lekkers">Lekkers</button><button data-v="Parkeer">Parkeer</button><button data-v="Huishoudelik">Huishoudelik</button><button data-v="Blyplek">Blyplek</button><button data-v="Ander">Ander</button>
         </div>
         <label class="f">Uit wie se rekening?</label>
         <select class="rekSel"></select>
@@ -125,7 +125,7 @@ nav button.on{color:var(--navy);font-weight:700}
         <label class="f" for="eWens">Teen 'n wenslys-item? (opsioneel)</label>
         <select id="eWens"><option value="">Nee, net 'n gewone uitgawe</option></select>
         <button class="btn" id="eVoeg">Voeg by</button>
-        <p class="muted" style="margin-top:10px"><b>Lekkers</b> is vir roomys, koffie en peuselgoed; <b>Parkeer</b> vir parkeergeld. Albei tel teen die R900 per dag. Kies 'n wenslys-item as die uitgawe deel van 'n beplande uitstappie is (bv. parkering by Lion's Head), dan tel dit ook by daardie item se begroting. Blyplek en Ander tel nie teen die R900 per dag nie, maar wel teen die saldo.</p>
+        <p class="muted" style="margin-top:10px"><b>Lekkers</b> is vir roomys, koffie en peuselgoed; <b>Parkeer</b> vir parkeergeld. Albei tel teen die R900 per dag. Kies 'n wenslys-item as die uitgawe deel van 'n beplande uitstappie is (bv. parkering by Lion's Head), dan tel dit ook by daardie item se begroting. <b>Huishoudelik</b> is vir toiletware, medisyne, doeke en sulke goed. Huishoudelik, Blyplek en Ander tel nie teen die R900 per dag nie, maar wel teen die saldo.</p>
       </div>
     </section>
 
@@ -264,7 +264,7 @@ nav button.on{color:var(--navy);font-weight:700}
   <p class="muted" style="margin-top:8px">Die deel-skakel bevat die geheime skakel en kode. Stuur dit net vir julle gesin.</p>
   <button class="btn ghost" id="iTerug">Terug</button>
   <button class="btn ghost" id="iUit" style="color:var(--bad)">Meld af op hierdie foon</button>
-  <p class="muted" style="margin-top:16px;text-align:center">App-weergawe 2026-12-19d</p>
+  <p class="muted" style="margin-top:16px;text-align:center">App-weergawe 2026-12-19e</p>
 </div>
 
 <nav id="nav" class="hide">
@@ -415,6 +415,7 @@ nav button.on{color:var(--navy);font-weight:700}
       {k: 'Uitstappies, uiteet, lekkers en parkeer', b: begr.get('Uitstappies en uiteet') || 0, w: som(u => ['Uitstappie', 'Uiteet', 'Lekkers', 'Parkeer'].includes(u.Soort))},
       {k: 'Petrol', b: begr.get('Petrol') || 0, w: som(u => u.Soort === 'Petrol')},
       {k: 'Blyplek', b: begr.get('Blyplek') || 0, w: som(u => u.Soort === 'Blyplek')},
+      {k: 'Huishoudelik', b: begr.get('Huishoudelik') || 0, w: som(u => u.Soort === 'Huishoudelik')},
       {k: 'Ander', b: 0, w: som(u => u.Soort === 'Ander')}
     ];
     const nieIngetik = -reks.reduce((a, r) => a + r.reg, 0);
