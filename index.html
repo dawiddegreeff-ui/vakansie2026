@@ -1,0 +1,620 @@
+<!DOCTYPE html>
+<html lang="af">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0E3B5C">
+<title>Vakansie-poel</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root{--navy:#0E3B5C;--ocean:#1F7A8C;--teal:#2A9D8F;--sand:#F6EEE1;--coral:#E76F51;--sun:#F4A261;--ink:#1B2A35;--muted:#5C6B77;--line:#E6DCCB;--good:#2A9D8F;--bad:#D1495B;--card:#fff}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:var(--sand);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Inter",sans-serif;font-size:16px;-webkit-tap-highlight-color:transparent}
+body{padding-bottom:calc(76px + env(safe-area-inset-bottom))}
+.wrap{max-width:560px;margin:0 auto;padding:16px}
+header{background:linear-gradient(160deg,#0E3B5C,#1F7A8C);color:#fff;padding:18px 16px 22px;border-radius:0 0 22px 22px}
+header .top{display:flex;justify-content:space-between;align-items:center;font-size:14px;opacity:.9}
+header .top button{background:rgba(255,255,255,.15);color:#fff;border:0;border-radius:20px;padding:6px 12px;font-size:13px}
+header .lbl{margin-top:14px;font-size:14px;opacity:.85}
+header .pool{font-size:44px;font-weight:800;letter-spacing:-.02em;line-height:1.1}
+header .sub{font-size:14px;opacity:.9;margin-top:4px}
+.card{background:var(--card);border-radius:16px;padding:16px;margin-top:14px;box-shadow:0 2px 10px rgba(14,59,92,.06)}
+h2{font-size:19px;color:var(--navy);margin:20px 0 4px}
+.muted{color:var(--muted);font-size:14px;line-height:1.4}
+.row{display:flex;gap:12px;flex-wrap:wrap}
+.stat{flex:1 1 130px}
+.stat .k{font-size:13px;color:var(--muted)}
+.stat .v{font-size:24px;font-weight:800;color:var(--navy)}
+.good{color:var(--good)!important}.bad{color:var(--bad)!important}
+label.f{display:block;font-size:13px;color:var(--muted);margin:12px 0 4px}
+input,select{width:100%;font-size:17px;padding:12px;border:1px solid var(--line);border-radius:12px;background:#fff;color:var(--ink)}
+.seg{display:flex;gap:8px;flex-wrap:wrap}
+.seg button{flex:1 1 28%;padding:11px 6px;border:1px solid var(--line);background:#fff;border-radius:12px;font-size:15px;color:var(--ink)}
+.seg button.on{background:var(--navy);color:#fff;border-color:var(--navy);font-weight:700}
+.btn{width:100%;margin-top:14px;padding:14px;border:0;border-radius:14px;background:var(--ocean);color:#fff;font-size:17px;font-weight:700}
+.btn.coral{background:var(--coral)}
+.btn.ghost{background:#fff;color:var(--navy);border:1px solid var(--line)}
+.btn:disabled{opacity:.5}
+.small{font-size:13px;padding:7px 12px;border-radius:10px;border:1px solid var(--line);background:#fff;color:var(--navy);font-weight:600}
+.item{padding:12px 0;border-bottom:1px solid var(--line)}
+.item:last-child{border-bottom:0}
+.item .h{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.item .t{font-weight:700}
+.badge{display:inline-block;background:#D9F0EC;color:#155E54;border-radius:20px;padding:3px 10px;font-size:13px;font-weight:700}
+.bar{position:relative;height:10px;border-radius:5px;background:#EFE6D6;overflow:hidden;margin-top:8px}
+.bar>div{height:100%;background:var(--ocean);border-radius:5px;transition:width .4s}
+.tick{position:absolute;top:-3px;width:2px;height:16px;background:var(--ink)}
+table{width:100%;border-collapse:collapse;font-size:15px}
+td,th{padding:9px 4px;text-align:left;border-bottom:1px solid var(--line)}
+th{font-size:12px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.04em}
+td.r,th.r{text-align:right;white-space:nowrap}
+#sOorsig{font-size:14px}
+nav{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--line);display:flex;padding-bottom:env(safe-area-inset-bottom);z-index:5}
+nav button{flex:1;border:0;background:none;padding:10px 0 12px;font-size:12px;color:var(--muted);display:flex;flex-direction:column;align-items:center;gap:3px}
+nav button svg{width:24px;height:24px}
+nav button.on{color:var(--navy);font-weight:700}
+.toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:var(--navy);color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;z-index:9;opacity:0;transition:opacity .3s;pointer-events:none;max-width:90%}
+.toast.show{opacity:1}
+.err{background:#FBE6DF;color:#8A3A25;border-radius:12px;padding:12px;margin-top:12px;font-size:14px}
+.hide{display:none!important}
+.big{font-size:34px!important}
+.acc{border-left:6px solid var(--ocean)}
+.inc{color:var(--good)}
+</style>
+</head>
+<body>
+
+<!-- Opstel -->
+<div id="setup" class="wrap hide">
+  <h2 style="margin-top:24px">Vakansie-poel opstel</h2>
+  <p class="muted">Een keer per foon. Die skakel en kode kry jy by Pa (of uit die deel-skakel).</p>
+  <label class="f" for="sUrl">Skakel na die Google-skrip</label>
+  <input id="sUrl" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off">
+  <label class="f" for="sKode">Gedeelde kode</label>
+  <input id="sKode" autocomplete="off">
+  <label class="f" for="sWie">Wie is jy?</label>
+  <select id="sWie"><option>Dawid</option><option>Annemarie</option><option>Elrize</option><option>Ander</option></select>
+  <button class="btn" id="sStoor">Begin</button>
+  <div id="sErr" class="err hide"></div>
+</div>
+
+<!-- App -->
+<div id="app" class="hide">
+  <header>
+    <div class="top"><span id="hWie"></span><button id="hInst" aria-label="Instellings">Instellings</button></div>
+    <div class="lbl">Poel tot vandag</div>
+    <div class="pool" id="hPool">R 0</div>
+    <div class="sub" id="hSub"></div>
+  </header>
+  <div class="wrap">
+    <div id="err" class="err hide"></div>
+
+    <!-- Vandag -->
+    <section id="tVandag">
+      <div class="card">
+        <div style="font-weight:700;color:var(--navy)">Hoe die poel groei</div>
+        <svg id="chart" width="100%" viewBox="0 0 500 190" role="img" aria-label="Die poel dag vir dag"></svg>
+        <div class="muted">Bo die stippellyn is julle voor; onder die lyn is julle agter.</div>
+      </div>
+      <div class="card">
+        <div class="row">
+          <div class="stat"><div class="k" id="vDagLbl">Spandeer vandag</div><div class="v" id="vDag">R 0</div></div>
+          <div class="stat"><div class="k">Oor vir die dag</div><div class="v" id="vOor">R 0</div></div>
+        </div>
+      </div>
+      <h2>Voeg 'n uitgawe by</h2>
+      <div class="card">
+        <label class="f" for="eDatum">Datum</label>
+        <input type="date" id="eDatum">
+        <label class="f">Soort</label>
+        <div class="seg" id="eSoort">
+          <button data-v="Kos" class="on">Kos</button><button data-v="Uitstappie">Uitstappie</button><button data-v="Uiteet">Uiteet</button><button data-v="Blyplek">Blyplek</button><button data-v="Ander">Ander</button>
+        </div>
+        <label class="f">Uit wie se rekening?</label>
+        <select class="rekSel"></select>
+        <label class="f" for="eBedrag">Bedrag (R)</label>
+        <input type="number" id="eBedrag" inputmode="decimal" step="any" placeholder="0">
+        <label class="f" for="eNota">Nota (opsioneel)</label>
+        <input id="eNota" placeholder="bv. Pick n Pay" maxlength="80">
+        <button class="btn" id="eVoeg">Voeg by</button>
+        <p class="muted" style="margin-top:10px">Gebruik die Uitstappies-oortjie vir dinge op die wenslys, en Petrol vir volmaak. Blyplek en Ander tel nie teen die R900 per dag nie, maar wel teen die saldo.</p>
+      </div>
+    </section>
+
+    <!-- Uitstappies -->
+    <section id="tUit" class="hide">
+      <div class="card">
+        <div class="row">
+          <div class="stat"><div class="k">Werklik spandeer</div><div class="v" id="uWerklik">R 0</div></div>
+          <div class="stat"><div class="k" id="uDiffLbl">Onder die begroting</div><div class="v" id="uDiff">R 0</div></div>
+        </div>
+        <div class="muted" style="margin-top:6px">Vir die uitstappies wat al begin is of gedoen is.</div>
+      </div>
+      <h2>Wenslys</h2>
+      <p class="muted">Druk <b>Log</b>, tik in wat dit gekos het en stoor. Dit tel ook by daardie dag se uitgawes, so moenie dit weer by Vandag intik nie.</p>
+      <div class="card" id="uLys"></div>
+    </section>
+
+    <!-- Petrol -->
+    <section id="tPetrol" class="hide">
+      <div class="card">
+        <div class="row">
+          <div class="stat"><div class="k">Ingegooi</div><div class="v" id="pIn">R 0</div></div>
+          <div class="stat"><div class="k">Oor in die begroting</div><div class="v" id="pOor">R 0</div></div>
+        </div>
+        <div class="row" style="margin-top:10px">
+          <div class="stat"><div class="k">Begroot tot vandag</div><div class="v" id="pTot">R 0</div></div>
+          <div class="stat"><div class="k" id="pVoorLbl">Voor op petrol</div><div class="v" id="pVoor">R 0</div></div>
+        </div>
+        <div class="bar" id="pBar"><div style="width:0"></div><span class="tick" style="left:0"></span></div>
+        <p class="muted" style="margin-top:8px">Die balk is wat julle ingegooi het; die streep is wat teen vandag begroot is volgens die rit-datums. Net ná 'n volmaak is julle gewoonlik agter, want die tenk is vol vir die volgende ritte.</p>
+      </div>
+      <div class="card"><table id="pRitte"></table></div>
+      <h2>Volgemaak</h2>
+      <div class="card">
+        <label class="f" for="fDatum">Datum</label>
+        <input type="date" id="fDatum">
+        <label class="f">Uit wie se rekening?</label>
+        <select class="rekSel"></select>
+        <label class="f" for="fBedrag">Bedrag (R)</label>
+        <input type="number" id="fBedrag" inputmode="decimal" step="any" placeholder="0">
+        <button class="btn coral" id="fVoeg">Stoor volmaak</button>
+      </div>
+      <div class="card" id="pLog"></div>
+    </section>
+
+    <!-- Saldo -->
+    <section id="tSaldo" class="hide">
+      <div class="card">
+        <div class="k muted">Groot balans (albei rekeninge)</div>
+        <div class="v big" id="sTotaal" style="font-weight:800;color:var(--navy)">R 0</div>
+        <svg id="sChart" width="100%" viewBox="0 0 500 190" role="img" aria-label="Die balans dag vir dag"></svg>
+        <div class="muted" id="sChartSub"></div>
+      </div>
+      <div id="sReks"></div>
+      <h2>Inkomste</h2>
+      <div class="card">
+        <p class="muted">Tik die salaris in sodra dit in die rekening is.</p>
+        <label class="f">Rekening</label>
+        <select class="rekSel"></select>
+        <label class="f" for="iDatum">Datum</label>
+        <input type="date" id="iDatum">
+        <label class="f" for="iBedrag">Bedrag (R)</label>
+        <input type="number" id="iBedrag" inputmode="decimal" step="any" value="18000">
+        <label class="f" for="iNota">Nota</label>
+        <input id="iNota" value="Salaris" maxlength="80">
+        <button class="btn" id="iVoeg" style="background:var(--teal)">Stoor inkomste</button>
+      </div>
+      <h2>Globale oorsig</h2>
+      <div class="card"><table id="sOorsig"></table>
+        <p class="muted" style="margin-top:8px">"Nie ingetik nie" is die verskil wat met regstellings gevind is: geld wat uit die rekening is sonder dat dit in die app ingetik is.</p>
+      </div>
+      <div class="card">
+        <div class="row">
+          <div class="stat"><div class="k">Plan: oor op 8 Jan</div><div class="v" id="sPlan">R 0</div></div>
+          <div class="stat"><div class="k">Verwag: oor op 8 Jan</div><div class="v" id="sVerwag">R 0</div></div>
+        </div>
+        <div class="row" style="margin-top:10px">
+          <div class="stat"><div class="k" id="sPerDagLbl">Per dag, 9–24 Jan</div><div class="v" id="sPerDag">R 0</div></div>
+          <div class="stat"><div class="k">Nog verwag (salarisse)</div><div class="v" id="sVerwagIn">R 0</div></div>
+        </div>
+        <p class="muted" style="margin-top:8px" id="sUitleg"></p>
+      </div>
+    </section>
+
+    <!-- Lys -->
+    <section id="tLys" class="hide">
+      <h2>Dag vir dag</h2>
+      <div class="card"><table id="lDae"></table></div>
+      <h2>Alle inskrywings</h2>
+      <p class="muted">Druk die × om 'n verkeerde inskrywing te verwyder.</p>
+      <div class="card" id="lAlles"></div>
+    </section>
+  </div>
+</div>
+
+<!-- Instellings -->
+<div id="inst" class="wrap hide">
+  <h2 style="margin-top:24px">Instellings</h2>
+  <label class="f" for="iWie">Wie is jy?</label>
+  <select id="iWie"><option>Dawid</option><option>Annemarie</option><option>Elrize</option><option>Ander</option></select>
+  <button class="btn" id="iStoor">Stoor</button>
+  <button class="btn ghost" id="iDeel">Deel met die gesin</button>
+  <p class="muted" style="margin-top:8px">Die deel-skakel bevat die geheime skakel en kode. Stuur dit net vir julle gesin.</p>
+  <button class="btn ghost" id="iTerug">Terug</button>
+  <button class="btn ghost" id="iUit" style="color:var(--bad)">Meld af op hierdie foon</button>
+</div>
+
+<nav id="nav" class="hide">
+  <button data-t="tVandag" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Vandag</button>
+  <button data-t="tUit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 20l6-12 4 6 3-4 5 10z"/></svg>Uitstappies</button>
+  <button data-t="tPetrol"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="3" width="10" height="18" rx="2"/><path d="M14 9h3l2 3v6a2 2 0 0 1-4 0v-3"/><path d="M7 7h4"/></svg>Petrol</button>
+  <button data-t="tSaldo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18"/><path d="M16 15h2"/></svg>Saldo</button>
+  <button data-t="tLys"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 6h13M8 12h13M8 18h13"/><circle cx="4" cy="6" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="18" r="1"/></svg>Lys</button>
+</nav>
+<div class="toast" id="toast"></div>
+
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const LS = {url: 'vp_url', kode: 'vp_kode', wie: 'vp_wie', data: 'vp_data', rek: 'vp_rek'};
+  let cfg = {url: localStorage.getItem(LS.url) || '', kode: localStorage.getItem(LS.kode) || '', wie: localStorage.getItem(LS.wie) || ''};
+  let data = null;
+  try { data = JSON.parse(localStorage.getItem(LS.data) || 'null'); } catch (e) { data = null; }
+  let busy = false;
+  let rek = localStorage.getItem('vp_rek') || '';
+
+  // ---------- helpers ----------
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const num = v => { const n = Number(v); return isFinite(n) ? n : 0; };
+  const R = n => (n < 0 ? '−R ' : 'R ') + Math.round(Math.abs(n)).toLocaleString('en-ZA');
+  const iso = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  const parse = s => { const p = String(s).split('-').map(Number); return new Date(p[0], p[1] - 1, p[2]); };
+  const DAE = ['So', 'Ma', 'Di', 'Wo', 'Do', 'Vr', 'Sa'];
+  const MAANDE = ['Jan', 'Feb', 'Mrt', 'Apr', 'Mei', 'Jun', 'Jul', 'Aug', 'Sep', 'Okt', 'Nov', 'Des'];
+  const mooi = s => { const d = parse(s); return DAE[d.getDay()] + ' ' + d.getDate() + ' ' + MAANDE[d.getMonth()]; };
+  const vandag = () => iso(new Date());
+  const toast = t => { const el = $('toast'); el.textContent = t; el.classList.add('show'); setTimeout(() => el.classList.remove('show'), 2200); };
+  const showErr = t => { const el = $('err'); el.textContent = t; el.classList.toggle('hide', !t); };
+
+  // ---------- deel-skakel ----------
+  const q = new URLSearchParams(location.search);
+  if (q.get('u') && q.get('k')) {
+    cfg.url = q.get('u'); cfg.kode = q.get('k');
+    localStorage.setItem(LS.url, cfg.url); localStorage.setItem(LS.kode, cfg.kode);
+    history.replaceState(null, '', location.pathname);
+  }
+
+  // ---------- netwerk ----------
+  async function laai() {
+    if (busy) return;
+    busy = true;
+    try {
+      const r = await fetch(cfg.url + (cfg.url.includes('?') ? '&' : '?') + 'kode=' + encodeURIComponent(cfg.kode), {cache: 'no-store'});
+      const j = await r.json();
+      if (j.fout) throw new Error(j.fout);
+      data = j; localStorage.setItem(LS.data, JSON.stringify(j)); showErr('');
+      teken();
+    } catch (e) {
+      showErr('Kon nie die nuutste data kry nie (' + e.message + '). ' + (data ? 'Jy sien die laaste gestoorde syfers.' : ''));
+    } finally { busy = false; }
+  }
+  async function stuur(lyf) {
+    lyf.kode = cfg.kode;
+    const r = await fetch(cfg.url, {method: 'POST', headers: {'Content-Type': 'text/plain;charset=utf-8'}, body: JSON.stringify(lyf)});
+    const j = await r.json();
+    if (j.fout) throw new Error(j.fout);
+    data = j; localStorage.setItem(LS.data, JSON.stringify(j)); showErr('');
+    teken();
+  }
+  async function voegBy(lyf, knop, sukses) {
+    if (knop) knop.disabled = true;
+    try { await stuur(Object.assign({aksie: 'voegby', wie: cfg.wie, rekening: rek}, lyf)); toast(sukses); return true; }
+    catch (e) { showErr('Nie gestoor nie: ' + e.message + '. Probeer weer.'); return false; }
+    finally { if (knop) knop.disabled = false; }
+  }
+
+  // ---------- berekeninge ----------
+  function bereken() {
+    const inst = data.instellings || {};
+    const limiet = num(inst.Limiet || 900);
+    const begin = inst.Begin || '2026-12-19', einde = inst.Einde || '2027-01-08';
+    const dae = [];
+    for (let d = parse(begin); iso(d) <= einde; d.setDate(d.getDate() + 1)) dae.push(iso(d));
+    const vd = vandag();
+    const uit = data.uitgawes || [];
+    const daagliks = uit.filter(u => u.Soort === 'Kos' || u.Soort === 'Uitstappie' || u.Soort === 'Uiteet');
+    const perDag = new Map(dae.map(d => [d, 0]));
+    daagliks.forEach(u => { if (perDag.has(u.Datum)) perDag.set(u.Datum, perDag.get(u.Datum) + num(u.Bedrag)); });
+    let loop = 0; const rye = [];
+    dae.forEach(d => {
+      const sp = perDag.get(d);
+      if (d <= vd) { loop += limiet - sp; rye.push({d, sp, oor: limiet - sp, poel: loop}); }
+    });
+    // petrol
+    const petrol = uit.filter(u => u.Soort === 'Petrol');
+    const pIn = petrol.reduce((a, u) => a + num(u.Bedrag), 0);
+    const ritte = (data.ritte || []).map(r => {
+      const van = parse(r.Van), tot = parse(r.Tot), nou = parse(vd);
+      const n = Math.round((tot - van) / 864e5) + 1;
+      const k = Math.min(n, Math.max(0, Math.round((nou - van) / 864e5) + 1));
+      return {rit: r.Rit, begroot: num(r.Begroot), totNou: num(r.Begroot) * k / n};
+    });
+    const pBegroot = ritte.reduce((a, r) => a + r.begroot, 0);
+    const pTot = Math.round(ritte.reduce((a, r) => a + r.totNou, 0));
+    // wenslys
+    const wens = (data.wenslys || []).filter(w => w.Doen === 'Ja').map(w => {
+      const lys = uit.filter(u => u.WensID === w.ID);
+      return {id: w.ID, item: w.Item, soort: w.Soort, begroot: num(w.Begroot), gebruik: lys.reduce((a, u) => a + num(u.Bedrag), 0), aantal: lys.length, gedoen: w.Gedoen === 'Ja'};
+    });
+    const begin_ = wens.filter(w => w.aantal > 0 || w.gedoen);
+    const uWerklik = begin_.reduce((a, w) => a + w.gebruik, 0);
+    const uDiff = begin_.reduce((a, w) => a + w.begroot, 0) - uWerklik;
+    // rekeninge en saldo
+    const reks = (data.rekeninge || []).map(r => ({naam: r.Rekening, begin: num(r.Beginsaldo), salaris: num(r.Salaris), sdatum: r.Salarisdatum || '9999-12-31'}));
+    const eerste = reks.length ? reks[0].naam : '';
+    const rekVan = u => u.Rekening || eerste;
+    const teken_ = u => u.Soort === 'Inkomste' || u.Soort === 'Regstelling' ? num(u.Bedrag) : -num(u.Bedrag);
+    reks.forEach(r => {
+      const sy = uit.filter(u => rekVan(u) === r.naam);
+      r.inkomste = sy.filter(u => u.Soort === 'Inkomste').reduce((a, u) => a + num(u.Bedrag), 0);
+      r.reg = sy.filter(u => u.Soort === 'Regstelling').reduce((a, u) => a + num(u.Bedrag), 0);
+      r.uit = sy.filter(u => u.Soort !== 'Inkomste' && u.Soort !== 'Regstelling').reduce((a, u) => a + num(u.Bedrag), 0);
+      r.saldo = r.begin + r.inkomste - r.uit + r.reg;
+      r.verwag = sy.some(u => u.Soort === 'Inkomste' && u.Datum >= r.sdatum) ? 0 : r.salaris;
+    });
+    const totaal = reks.reduce((a, r) => a + r.saldo, 0);
+    const verwagIn = reks.reduce((a, r) => a + r.verwag, 0);
+    const som = f => uit.filter(f).reduce((a, u) => a + num(u.Bedrag), 0);
+    const begr = new Map((data.begroting || []).map(r => [r.Kategorie, num(r.Begroot)]));
+    const kats = [
+      {k: 'Kos', b: begr.get('Kos') || 0, w: som(u => u.Soort === 'Kos')},
+      {k: 'Uitstappies en uiteet', b: begr.get('Uitstappies en uiteet') || 0, w: som(u => u.Soort === 'Uitstappie' || u.Soort === 'Uiteet')},
+      {k: 'Petrol', b: begr.get('Petrol') || 0, w: som(u => u.Soort === 'Petrol')},
+      {k: 'Blyplek', b: begr.get('Blyplek') || 0, w: som(u => u.Soort === 'Blyplek')},
+      {k: 'Ander', b: 0, w: som(u => u.Soort === 'Ander')}
+    ];
+    const nieIngetik = -reks.reduce((a, r) => a + r.reg, 0);
+    const plan = reks.reduce((a, r) => a + r.begin + r.salaris, 0) - kats.reduce((a, c) => a + c.b, 0);
+    const verwag = totaal + verwagIn - kats.reduce((a, c) => a + Math.max(0, c.b - c.w), 0);
+    const inst2 = data.instellings || {};
+    const sEinde = inst2.SaldoEinde || '2027-01-24';
+    const buffer = num(inst2.Buffer || 1500);
+    const janDae = Math.max(1, Math.round((parse(sEinde) - parse(einde)) / 864e5));
+    const perDagJan = Math.floor((verwag - buffer) / janDae);
+    const sDae = []; for (let d = parse(begin); iso(d) <= sEinde; d.setDate(d.getDate() + 1)) sDae.push(iso(d));
+    const beginTot = reks.reduce((a, r) => a + r.begin, 0);
+    const sRye = sDae.filter(d => d <= vd).map(d => ({d, s: beginTot + uit.filter(u => u.Datum <= d).reduce((a, u) => a + teken_(u), 0)}));
+    return {limiet, dae, vd, rye, poel: loop, perDag, petrol, pIn, ritte, pBegroot, pTot, wens, uWerklik, uDiff, uit,
+            reks, totaal, verwagIn, kats, nieIngetik, plan, verwag, buffer, janDae, perDagJan, sDae, sRye, einde};
+  }
+
+  // ---------- teken ----------
+  function teken() {
+    if (!data) return;
+    const b = bereken();
+    const name = b.reks.map(r => r.naam);
+    if (!name.includes(rek)) rek = name.includes(cfg.wie) ? cfg.wie : (name[0] || '');
+    // saldo
+    $('sTotaal').textContent = R(b.totaal);
+    $('sReks').innerHTML = b.reks.map(r => '<div class="card acc"><div class="h" style="display:flex;justify-content:space-between;align-items:center">' +
+      '<div><div class="muted">' + esc(r.naam) + ' se rekening</div><div class="v" style="font-size:26px;font-weight:800;color:var(--navy)">' + R(r.saldo) + '</div></div>' +
+      '<button class="small" data-reg="' + esc(r.naam) + '">Stel reg</button></div>' +
+      '<div class="muted" style="margin-top:6px">Begin ' + R(r.begin) + ' · in ' + R(r.inkomste) + ' · uit ' + R(r.uit) + (r.reg ? ' · regstelling ' + R(r.reg) : '') + '</div>' +
+      '<div class="regf hide" id="rf-' + esc(r.naam) + '"><label class="f">Wat wys die bank nou? (R)</label><input type="number" inputmode="decimal" step="any" class="rfB">' +
+      '<button class="btn" data-regstoor="' + esc(r.naam) + '">Stoor regstelling</button></div></div>').join('');
+    $('sOorsig').innerHTML = '<tr><th>Kategorie</th><th class="r">Begroot</th><th class="r">Werklik</th><th class="r">Oor</th></tr>' +
+      b.kats.map(c => '<tr><td>' + c.k + '</td><td class="r">' + R(c.b) + '</td><td class="r">' + R(c.w) + '</td><td class="r ' + (c.b - c.w >= 0 ? 'good' : 'bad') + '">' + R(c.b - c.w) + '</td></tr>').join('') +
+      '<tr><td>Nie ingetik nie</td><td class="r">' + R(0) + '</td><td class="r">' + R(b.nieIngetik) + '</td><td class="r ' + (b.nieIngetik > 0 ? 'bad' : 'good') + '">' + R(-b.nieIngetik) + '</td></tr>';
+    $('sPlan').textContent = R(b.plan);
+    $('sVerwag').textContent = R(b.verwag);
+    $('sVerwag').className = 'v ' + (b.verwag >= b.plan ? 'good' : 'bad');
+    $('sPerDagLbl').textContent = 'Per dag in Jan (ná ' + R(b.buffer) + ' buffer)';
+    $('sPerDag').textContent = R(b.perDagJan);
+    $('sVerwagIn').textContent = R(b.verwagIn);
+    $('sUitleg').textContent = '"Verwag" neem die huidige balans, tel salarisse by wat nog moet inkom, en trek af wat nog in elke kategorie se begroting oorbly. Waar julle oor die begroting is, val dit dadelik. ' + (b.verwag >= b.plan ? 'Julle is op koers of beter.' : 'Julle is ' + R(b.plan - b.verwag) + ' agter op die plan.');
+    saldoGrafiek(b);
+    $('hWie').textContent = 'Hallo ' + cfg.wie;
+    $('hPool').textContent = R(b.poel);
+    $('hSub').textContent = b.poel >= 0 ? 'Julle is voor. Dit is geld vir iets ekstra. Elke dag gee ' + R(b.limiet) + '.'
+                                         : 'Julle is agter. Spandeer die volgende paar dae minder.';
+    // vandag
+    const kies = $('eDatum').value || b.vd;
+    const sp = b.perDag.has(kies) ? b.perDag.get(kies) : 0;
+    $('vDagLbl').textContent = 'Spandeer op ' + mooi(kies);
+    $('vDag').textContent = R(sp);
+    $('vOor').textContent = R(b.limiet - sp);
+    $('vOor').className = 'v ' + (b.limiet - sp >= 0 ? 'good' : 'bad');
+    grafiek(b);
+    // uitstappies
+    $('uWerklik').textContent = R(b.uWerklik);
+    $('uDiffLbl').textContent = b.uDiff >= 0 ? 'Onder die begroting' : 'Oor die begroting';
+    $('uDiff').textContent = R(Math.abs(b.uDiff));
+    $('uDiff').className = 'v ' + (b.uDiff >= 0 ? 'good' : 'bad');
+    $('uLys').innerHTML = b.wens.map(w => {
+      const pct = w.begroot > 0 ? Math.min(100, w.gebruik * 100 / w.begroot) : (w.gebruik > 0 ? 100 : 0);
+      return '<div class="item" data-id="' + esc(w.id) + '"><div class="h"><div><div class="t">' + esc(w.item) + '</div>' +
+        '<div class="muted">' + esc(w.soort) + ' · begroot ' + R(w.begroot) + (w.aantal ? ' · gebruik ' + R(w.gebruik) : '') + '</div></div>' +
+        (w.gedoen ? '<span class="badge">Gedoen</span>' : '<button class="small" data-log="' + esc(w.id) + '">Log</button>') + '</div>' +
+        (w.aantal ? '<div class="bar"><div style="width:' + pct + '%;background:' + (w.gebruik > w.begroot ? 'var(--bad)' : 'var(--teal)') + '"></div></div>' : '') +
+        '<div class="logf hide" id="lf-' + esc(w.id) + '">' +
+          '<label class="f">Datum</label><input type="date" class="lfD" value="' + esc($('eDatum').value || b.vd) + '">' +
+          '<label class="f">Wat het dit gekos? (R)</label><input type="number" inputmode="decimal" step="any" class="lfB" value="' + Math.max(0, w.begroot - w.gebruik) + '">' +
+          '<label class="f">Uit wie se rekening?</label><select class="rekSel"></select>' +
+          '<label class="f">Nota (opsioneel)</label><input class="lfN" maxlength="80">' +
+          '<label style="display:flex;gap:8px;align-items:center;margin-top:10px;font-size:15px"><input type="checkbox" class="lfK" style="width:22px;height:22px" ' + (w.id === 'w12' ? '' : 'checked') + '> Klaar gedoen</label>' +
+          '<button class="btn" data-stoor="' + esc(w.id) + '">Stoor</button></div>' +
+        (w.gedoen ? '<div style="margin-top:6px"><button class="small" data-heropen="' + esc(w.id) + '">Heropen</button></div>' : '') +
+      '</div>';
+    }).join('') || '<p class="muted">Niks op die wenslys nie.</p>';
+    // petrol
+    $('pIn').textContent = R(b.pIn);
+    $('pOor').textContent = R(b.pBegroot - b.pIn);
+    $('pTot').textContent = R(b.pTot);
+    const voor = b.pTot - b.pIn;
+    $('pVoorLbl').textContent = voor >= 0 ? 'Voor op petrol' : 'Agter op petrol';
+    $('pVoor').textContent = R(Math.abs(voor));
+    $('pVoor').className = 'v ' + (voor >= 0 ? 'good' : 'bad');
+    const bar = $('pBar');
+    bar.firstElementChild.style.width = (b.pBegroot ? Math.min(100, b.pIn * 100 / b.pBegroot) : 0) + '%';
+    bar.firstElementChild.style.background = b.pIn > b.pTot ? 'var(--coral)' : 'var(--ocean)';
+    bar.lastElementChild.style.left = 'calc(' + (b.pBegroot ? Math.min(100, b.pTot * 100 / b.pBegroot) : 0) + '% - 1px)';
+    $('pRitte').innerHTML = '<tr><th>Rit</th><th class="r">Begroot</th></tr>' +
+      b.ritte.map(r => '<tr><td>' + esc(r.rit) + '</td><td class="r">' + R(r.begroot) + '</td></tr>').join('') +
+      '<tr><td><b>Totaal</b></td><td class="r"><b>' + R(b.pBegroot) + '</b></td></tr>';
+    const pl = b.petrol.slice().sort((x, y) => (y.Datum + y.Tyd).localeCompare(x.Datum + x.Tyd));
+    $('pLog').innerHTML = pl.length ? '<table><tr><th>Datum</th><th>Wie</th><th class="r">Bedrag</th></tr>' +
+      pl.map(u => '<tr><td>' + mooi(u.Datum) + '</td><td>' + esc(u.Wie) + '</td><td class="r">' + R(num(u.Bedrag)) + '</td></tr>').join('') + '</table>'
+      : '<p class="muted">Nog geen volmaak gestoor nie.</p>';
+    // lys
+    $('lDae').innerHTML = '<tr><th>Dag</th><th class="r">Spandeer</th><th class="r">Oor</th><th class="r">Poel</th></tr>' +
+      b.rye.slice().reverse().map(r => '<tr><td>' + mooi(r.d) + '</td><td class="r">' + R(r.sp) + '</td><td class="r ' + (r.oor >= 0 ? 'good' : 'bad') + '">' + R(r.oor) + '</td><td class="r"><b>' + R(r.poel) + '</b></td></tr>').join('');
+    const wensNaam = new Map((data.wenslys || []).map(w => [w.ID, w.Item]));
+    const al = b.uit.slice().sort((x, y) => (y.Datum + y.Tyd).localeCompare(x.Datum + x.Tyd));
+    $('lAlles').innerHTML = al.length ? al.map(u => '<div class="item"><div class="h"><div><div class="t' + (u.Soort === 'Inkomste' ? ' inc' : '') + '">' + (u.Soort === 'Inkomste' ? '+' : '') + R(num(u.Bedrag)) + ' · ' + esc(u.Soort) + '</div>' +
+      '<div class="muted">' + mooi(u.Datum) + ' · ' + esc(u.Wie) + ' · ' + esc(u.Rekening || '') + ' se rek.' + (u.WensID ? ' · ' + esc(wensNaam.get(u.WensID) || '') : '') + (u.Nota ? ' · ' + esc(u.Nota) : '') + '</div></div>' +
+      '<button class="small" data-del="' + esc(u.ID) + '" aria-label="Verwyder">×</button></div></div>').join('')
+      : '<p class="muted">Nog niks ingetik nie.</p>';
+    document.querySelectorAll('.rekSel').forEach(sel => {
+      sel.innerHTML = name.map(n => '<option' + (n === rek ? ' selected' : '') + '>' + esc(n) + '</option>').join('');
+    });
+  }
+
+  function saldoGrafiek(b) {
+    const W = 500, H = 190, pl = 8, pr = 90, y0 = 26, y1 = H - 26;
+    const n = b.sDae.length;
+    const vals = b.sRye.map(r => r.s);
+    const lo = Math.min(0, ...vals), hi = Math.max(1000, ...vals);
+    const x = i => pl + (n > 1 ? i * (W - pl - pr) / (n - 1) : 0);
+    const y = v => y1 - (v - lo) * (y1 - y0) / ((hi - lo) || 1);
+    const pts = b.sRye.map((r, i) => [x(i), y(r.s)]);
+    const ei = b.sDae.indexOf(b.einde);
+    let s = '<line x1="' + pl + '" x2="' + (W - pr) + '" y1="' + y(0) + '" y2="' + y(0) + '" stroke="#9AA6AF" stroke-dasharray="4 4"/>' +
+      '<text x="' + (W - pr + 6) + '" y="' + (y(0) + 4) + '" font-size="16" fill="#5C6B77">R 0</text>';
+    if (ei >= 0) s += '<line x1="' + x(ei) + '" x2="' + x(ei) + '" y1="' + y0 + '" y2="' + y1 + '" stroke="#E6DCCB"/><text x="' + (x(ei) + 4) + '" y="' + (y0 + 2) + '" font-size="13" fill="#5C6B77">Huis</text>';
+    if (pts.length > 1) s += '<path d="' + pts.map((p, i) => (i ? 'L' : 'M') + p[0].toFixed(1) + ',' + p[1].toFixed(1)).join(' ') + '" fill="none" stroke="var(--navy)" stroke-width="3" stroke-linejoin="round"/>';
+    pts.forEach(p => { s += '<circle cx="' + p[0] + '" cy="' + p[1] + '" r="3.5" fill="var(--navy)"/>'; });
+    if (pts.length) { const p = pts[pts.length - 1]; s += '<text x="' + (p[0] + 9) + '" y="' + (p[1] + 5) + '" font-size="18" font-weight="700" fill="#1B2A35">' + R(b.totaal) + '</text>'; }
+    s += '<text x="' + pl + '" y="' + (H - 6) + '" font-size="15" fill="#5C6B77">' + mooi(b.sDae[0]) + '</text>';
+    s += '<text x="' + (W - pr) + '" y="' + (H - 6) + '" font-size="15" fill="#5C6B77" text-anchor="end">' + mooi(b.sDae[n - 1]) + '</text>';
+    $('sChart').innerHTML = s;
+    $('sChartSub').textContent = 'Die balans aan die einde van elke dag, tot by betaaldag. Die lyn "Huis" is 8 Januarie.';
+  }
+
+  function grafiek(b) {
+    const W = 500, H = 190, pl = 8, pr = 90, y0 = 26, y1 = H - 26;
+    const n = b.dae.length;
+    const vals = b.rye.map(r => r.poel);
+    const lo = Math.min(0, ...vals), hi = Math.max(b.limiet, ...vals);
+    const x = i => pl + (n > 1 ? i * (W - pl - pr) / (n - 1) : 0);
+    const y = v => y1 - (v - lo) * (y1 - y0) / ((hi - lo) || 1);
+    const kl = b.poel >= 0 ? 'var(--good)' : 'var(--bad)';
+    const pts = b.rye.map((r, i) => [x(i), y(r.poel)]);
+    let s = '<line x1="' + pl + '" x2="' + (W - pr) + '" y1="' + y(0) + '" y2="' + y(0) + '" stroke="#9AA6AF" stroke-dasharray="4 4"/>' +
+      '<text x="' + (W - pr + 6) + '" y="' + (y(0) + 4) + '" font-size="16" fill="#5C6B77">R 0</text>';
+    if (pts.length > 1) {
+      const d = pts.map((p, i) => (i ? 'L' : 'M') + p[0].toFixed(1) + ',' + p[1].toFixed(1)).join(' ');
+      s += '<path d="' + d + ' L' + pts[pts.length - 1][0].toFixed(1) + ',' + y(0) + ' L' + pts[0][0].toFixed(1) + ',' + y(0) + ' Z" fill="' + kl + '" opacity=".12"/>';
+      s += '<path d="' + d + '" fill="none" stroke="' + kl + '" stroke-width="3" stroke-linejoin="round"/>';
+    }
+    pts.forEach(p => { s += '<circle cx="' + p[0] + '" cy="' + p[1] + '" r="4" fill="' + kl + '"/>'; });
+    if (pts.length) { const p = pts[pts.length - 1]; s += '<text x="' + (p[0] + 9) + '" y="' + (p[1] + 5) + '" font-size="18" font-weight="700" fill="#1B2A35">' + R(b.poel) + '</text>'; }
+    s += '<text x="' + pl + '" y="' + (H - 6) + '" font-size="15" fill="#5C6B77">' + mooi(b.dae[0]) + '</text>';
+    s += '<text x="' + (W - pr) + '" y="' + (H - 6) + '" font-size="15" fill="#5C6B77" text-anchor="end">' + mooi(b.dae[n - 1]) + '</text>';
+    $('chart').innerHTML = s;
+  }
+
+  // ---------- gebeure ----------
+  let soort = 'Kos';
+  $('eSoort').addEventListener('click', e => {
+    const k = e.target.closest('button'); if (!k) return;
+    soort = k.dataset.v;
+    [...$('eSoort').children].forEach(c => c.classList.toggle('on', c === k));
+  });
+  $('eDatum').addEventListener('change', teken);
+  $('eVoeg').addEventListener('click', async () => {
+    const bedrag = num($('eBedrag').value);
+    if (!bedrag) { toast('Tik eers \'n bedrag in'); return; }
+    const ok = await voegBy({datum: $('eDatum').value || vandag(), soort, bedrag, nota: $('eNota').value.trim()}, $('eVoeg'), R(bedrag) + ' bygevoeg');
+    if (ok) { $('eBedrag').value = ''; $('eNota').value = ''; }
+  });
+  $('fVoeg').addEventListener('click', async () => {
+    const bedrag = num($('fBedrag').value);
+    if (!bedrag) { toast('Tik eers \'n bedrag in'); return; }
+    const ok = await voegBy({datum: $('fDatum').value || vandag(), soort: 'Petrol', bedrag}, $('fVoeg'), 'Volmaak van ' + R(bedrag) + ' gestoor');
+    if (ok) $('fBedrag').value = '';
+  });
+  $('uLys').addEventListener('click', async e => {
+    const log = e.target.closest('[data-log]');
+    if (log) { $('lf-' + log.dataset.log).classList.toggle('hide'); return; }
+    const her = e.target.closest('[data-heropen]');
+    if (her) { her.disabled = true; try { await stuur({aksie: 'gedoen', wensId: her.dataset.heropen, gedoen: false}); } catch (er) { showErr(er.message); } return; }
+    const st = e.target.closest('[data-stoor]');
+    if (!st) return;
+    const id = st.dataset.stoor, vorm = $('lf-' + id);
+    const w = (data.wenslys || []).find(x => x.ID === id);
+    const bedrag = num(vorm.querySelector('.lfB').value);
+    const klaar = vorm.querySelector('.lfK').checked;
+    if (bedrag < 0) { toast('Bedrag kan nie negatief wees nie'); return; }
+    await voegBy({datum: vorm.querySelector('.lfD').value || vandag(), soort: w && w.Soort === 'Uiteet' ? 'Uiteet' : 'Uitstappie',
+                  bedrag, wensId: id, klaar, nota: vorm.querySelector('.lfN').value.trim()}, st, (w ? w.Item : 'Uitstappie') + ': ' + R(bedrag) + ' gestoor');
+  });
+  document.addEventListener('change', e => {
+    if (!e.target.classList || !e.target.classList.contains('rekSel')) return;
+    rek = e.target.value; localStorage.setItem(LS.rek, rek);
+    document.querySelectorAll('.rekSel').forEach(sel => { if (sel !== e.target) sel.value = rek; });
+  });
+  $('iVoeg').addEventListener('click', async () => {
+    const bedrag = num($('iBedrag').value);
+    if (!bedrag) { toast('Tik eers \'n bedrag in'); return; }
+    await voegBy({datum: $('iDatum').value || vandag(), soort: 'Inkomste', bedrag, nota: $('iNota').value.trim()}, $('iVoeg'), 'Inkomste van ' + R(bedrag) + ' gestoor');
+  });
+  $('sReks').addEventListener('click', async e => {
+    const open = e.target.closest('[data-reg]');
+    if (open) { $('rf-' + open.dataset.reg).classList.toggle('hide'); return; }
+    const st = e.target.closest('[data-regstoor]'); if (!st) return;
+    const naam = st.dataset.regstoor;
+    const veld = $('rf-' + naam).querySelector('.rfB');
+    if (veld.value === '') { toast('Tik die banksaldo in'); return; }
+    const b = bereken();
+    const r = b.reks.find(x => x.naam === naam);
+    const verskil = Math.round((num(veld.value) - r.saldo) * 100) / 100;
+    if (!verskil) { toast('Dit klop presies'); $('rf-' + naam).classList.add('hide'); return; }
+    st.disabled = true;
+    try { await stuur({aksie: 'voegby', wie: cfg.wie, rekening: naam, datum: vandag(), soort: 'Regstelling', bedrag: verskil, nota: 'Bank wys ' + R(num(veld.value))}); toast('Regstelling van ' + R(verskil) + ' gestoor'); }
+    catch (er) { showErr(er.message); st.disabled = false; }
+  });
+  $('lAlles').addEventListener('click', async e => {
+    const k = e.target.closest('[data-del]'); if (!k) return;
+    if (!confirm('Verwyder hierdie inskrywing?')) return;
+    k.disabled = true;
+    try { await stuur({aksie: 'verwyder', id: k.dataset.del}); toast('Verwyder'); } catch (er) { showErr(er.message); k.disabled = false; }
+  });
+  $('nav').addEventListener('click', e => {
+    const k = e.target.closest('button'); if (!k) return;
+    ['tVandag', 'tUit', 'tPetrol', 'tSaldo', 'tLys'].forEach(t => $(t).classList.toggle('hide', t !== k.dataset.t));
+    [...$('nav').children].forEach(c => c.classList.toggle('on', c === k));
+    window.scrollTo(0, 0);
+  });
+
+  // ---------- opstel en instellings ----------
+  function wys(v) {
+    $('setup').classList.toggle('hide', v !== 'setup');
+    $('inst').classList.toggle('hide', v !== 'inst');
+    $('app').classList.toggle('hide', v !== 'app');
+    $('nav').classList.toggle('hide', v !== 'app');
+  }
+  $('sStoor').addEventListener('click', async () => {
+    cfg.url = $('sUrl').value.trim(); cfg.kode = $('sKode').value.trim(); cfg.wie = $('sWie').value;
+    if (!/^https:\/\//.test(cfg.url) && !/^http:\/\/(127\.0\.0\.1|localhost)[:/]/.test(cfg.url)) { $('sErr').textContent = 'Die skakel moet met https:// begin.'; $('sErr').classList.remove('hide'); return; }
+    localStorage.setItem(LS.url, cfg.url); localStorage.setItem(LS.kode, cfg.kode); localStorage.setItem(LS.wie, cfg.wie);
+    wys('app'); await laai();
+  });
+  $('hInst').addEventListener('click', () => { $('iWie').value = cfg.wie || 'Dawid'; wys('inst'); });
+  $('iTerug').addEventListener('click', () => wys('app'));
+  $('iStoor').addEventListener('click', () => { cfg.wie = $('iWie').value; localStorage.setItem(LS.wie, cfg.wie); wys('app'); teken(); toast('Gestoor'); });
+  $('iDeel').addEventListener('click', async () => {
+    const skakel = location.origin + location.pathname + '?u=' + encodeURIComponent(cfg.url) + '&k=' + encodeURIComponent(cfg.kode);
+    try {
+      if (navigator.share) await navigator.share({title: 'Vakansie-poel', text: 'Ons vakansie-uitgawes', url: skakel});
+      else { await navigator.clipboard.writeText(skakel); toast('Skakel gekopieer'); }
+    } catch (e) { /* gekanselleer */ }
+  });
+  $('iUit').addEventListener('click', () => {
+    if (!confirm('Meld af op hierdie foon? Die data in die Google Sheet bly veilig.')) return;
+    Object.values(LS).forEach(k => localStorage.removeItem(k));
+    location.reload();
+  });
+
+  // ---------- begin ----------
+  $('eDatum').value = vandag(); $('fDatum').value = vandag(); $('iDatum').value = vandag();
+  if (!cfg.url || !cfg.kode) { $('sUrl').value = cfg.url; $('sKode').value = cfg.kode; wys('setup'); }
+  else if (!cfg.wie) { $('sUrl').value = cfg.url; $('sKode').value = cfg.kode; wys('setup'); }
+  else { wys('app'); teken(); laai(); }
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && cfg.url && cfg.wie) laai(); });
+})();
+</script>
+</body>
+</html>
