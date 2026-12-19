@@ -553,13 +553,13 @@ nav button.on{color:var(--navy);font-weight:700}
         (metDatum ? ' · ' + mooi(u.Datum) : '') + ' · ' + esc(u.Wie) + (u.Soort === 'Km' ? '' : ' · ' + esc(u.Rekening || '') + ' se rek.') +
         (u.WensID ? ' · ' + esc(wensNaam.get(u.WensID) || '') : '') + (tag(u.Nota, 'L') ? ' · ' + dec(tag(u.Nota, 'L'), 1) + ' L' : '') + (tag(u.Nota, 'km') ? ' · Trip ' + dec(tag(u.Nota, 'km'), 1) + ' km' : '') + '</div></div>' +
       '<div style="display:flex;align-items:center;gap:8px;flex-shrink:0"><b' + (u.Soort === 'Inkomste' ? ' class="inc"' : '') + '>' +
-        (u.Soort === 'Km' ? dec(num(u.Bedrag), 1) + ' km' : (u.Soort === 'Inkomste' ? '+' : '') + 'R ' + dec(num(u.Bedrag), 2)) + '</b>' +
+        (u.Soort === 'Km' ? dec(num(u.Bedrag), 1) + ' km' : (u.Soort === 'Inkomste' ? '+' : '') + 'R ' + num(u.Bedrag).toLocaleString('en-ZA', {minimumFractionDigits: 2, maximumFractionDigits: 2})) + '</b>' +
       '<button class="small" data-del="' + esc(u.ID) + '" aria-label="Verwyder">×</button></div></div></div>';
     const sorteer = a => a.slice().sort((x, y) => (y.Datum + y.Tyd).localeCompare(x.Datum + x.Tyd));
     // vandag se transaksies (vir die gekose datum)
     const dagLys = sorteer(b.uit.filter(u => u.Datum === kies));
     const dagPoel = dagLys.filter(u => POELS.includes(u.Soort)).reduce((a, u) => a + num(u.Bedrag), 0);
-    $('vLogKop').textContent = 'Transaksies op ' + mooi(kies) + (dagLys.length ? ' · teen R900: R ' + dec(dagPoel, 2) : '');
+    $('vLogKop').textContent = 'Transaksies op ' + mooi(kies) + (dagLys.length ? ' · teen R900: R ' + dagPoel.toLocaleString('en-ZA', {minimumFractionDigits: 2, maximumFractionDigits: 2}) : '');
     $('vLog').innerHTML = dagLys.length ? dagLys.map(u => inskrywing(u, false)).join('') : '<p class="muted" style="margin-top:8px">Nog niks vir hierdie dag nie.</p>';
     // alle inskrywings, per dag gegroepeer
     const datums = [...new Set(b.uit.map(u => u.Datum))].sort().reverse();
@@ -568,7 +568,7 @@ nav button.on{color:var(--navy);font-weight:700}
       const sp = lys.filter(u => POELS.includes(u.Soort)).reduce((a, u) => a + num(u.Bedrag), 0);
       const binne = b.perDag.has(d);
       return '<div style="margin:14px 0 4px;padding-bottom:6px;border-bottom:2px solid var(--navy);display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap">' +
-        '<b style="color:var(--navy)">' + mooi(d) + '</b><span class="muted">teen R900: <b>R ' + dec(sp, 2) + '</b>' +
+        '<b style="color:var(--navy)">' + mooi(d) + '</b><span class="muted">teen R900: <b>R ' + sp.toLocaleString('en-ZA', {minimumFractionDigits: 2, maximumFractionDigits: 2}) + '</b>' +
         (binne ? ' · oor <b class="' + (b.limiet - sp >= 0 ? 'good' : 'bad') + '">' + R(b.limiet - sp) + '</b>' : '') + '</span></div>' +
         lys.map(u => inskrywing(u, false)).join('');
     }).join('') : '<p class="muted">Nog niks ingetik nie.</p>';
