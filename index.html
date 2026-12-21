@@ -134,7 +134,7 @@ nav button.on{color:var(--navy);font-weight:700}
       <div class="card">
         <div class="row">
           <div class="stat"><div class="k">Werklik spandeer</div><div class="v" id="uWerklik">R 0</div></div>
-          <div class="stat"><div class="k" id="uDiffLbl">Onder die begroting</div><div class="v" id="uDiff">R 0</div></div>
+          <div class="stat"><div class="k" id="uDiffLbl">Minder as begroot</div><div class="v" id="uDiff">R 0</div></div>
         </div>
         <div class="muted" style="margin-top:6px">Vir die uitstappies wat al begin is of gedoen is.</div>
       </div>
@@ -264,7 +264,7 @@ nav button.on{color:var(--navy);font-weight:700}
   <p class="muted" style="margin-top:8px">Die deel-skakel bevat die geheime skakel en kode. Stuur dit net vir julle gesin.</p>
   <button class="btn ghost" id="iTerug">Terug</button>
   <button class="btn ghost" id="iUit" style="color:var(--bad)">Meld af op hierdie foon</button>
-  <p class="muted" style="margin-top:16px;text-align:center">App-weergawe 2026-12-19e</p>
+  <p class="muted" style="margin-top:16px;text-align:center">App-weergawe 2026-12-21a</p>
 </div>
 
 <nav id="nav" class="hide">
@@ -488,7 +488,7 @@ nav button.on{color:var(--navy);font-weight:700}
     grafiek(b);
     // uitstappies
     $('uWerklik').textContent = R(b.uWerklik);
-    $('uDiffLbl').textContent = b.uDiff >= 0 ? 'Onder die begroting' : 'Oor die begroting';
+    $('uDiffLbl').textContent = b.uDiff >= 0 ? 'Minder as begroot' : 'Meer as begroot (oorspandeer)';
     $('uDiff').textContent = R(Math.abs(b.uDiff));
     $('uDiff').className = 'v ' + (b.uDiff >= 0 ? 'good' : 'bad');
     $('uLys').innerHTML = b.wens.map(w => {
