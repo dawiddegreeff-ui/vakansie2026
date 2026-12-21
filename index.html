@@ -116,7 +116,7 @@ nav button.on{color:var(--navy);font-weight:700}
         <div class="seg" id="eSoort">
           <button data-v="Kos" class="on">Kos</button><button data-v="Uitstappie">Uitstappie</button><button data-v="Uiteet">Uiteet</button><button data-v="Lekkers">Lekkers</button><button data-v="Parkeer">Parkeer</button><button data-v="Huishoudelik">Huishoudelik</button><button data-v="Blyplek">Blyplek</button><button data-v="Ander">Ander</button>
         </div>
-        <label class="f">Uit wie se rekening?</label>
+        <label class="f">Betaal uit (rekening of kontant)</label>
         <select class="rekSel"></select>
         <label class="f" for="eBedrag">Bedrag (R)</label>
         <input type="number" id="eBedrag" inputmode="decimal" step="any" placeholder="0">
@@ -166,7 +166,7 @@ nav button.on{color:var(--navy);font-weight:700}
       <div class="card">
         <label class="f" for="fDatum">Datum</label>
         <input type="date" id="fDatum">
-        <label class="f">Uit wie se rekening?</label>
+        <label class="f">Betaal uit (rekening of kontant)</label>
         <select class="rekSel"></select>
         <label class="f" for="fBedrag">Bedrag (R)</label>
         <input type="number" id="fBedrag" inputmode="decimal" step="any" placeholder="0">
@@ -207,7 +207,7 @@ nav button.on{color:var(--navy);font-weight:700}
     <!-- Saldo -->
     <section id="tSaldo" class="hide">
       <div class="card">
-        <div class="k muted">Groot balans (albei rekeninge)</div>
+        <div class="k muted">Groot balans (rekeninge en kontant)</div>
         <div class="v big" id="sTotaal" style="font-weight:800;color:var(--navy)">R 0</div>
         <svg id="sChart" width="100%" viewBox="0 0 500 190" role="img" aria-label="Die balans dag vir dag"></svg>
         <div class="muted" id="sChartSub"></div>
@@ -264,7 +264,7 @@ nav button.on{color:var(--navy);font-weight:700}
   <p class="muted" style="margin-top:8px">Die deel-skakel bevat die geheime skakel en kode. Stuur dit net vir julle gesin.</p>
   <button class="btn ghost" id="iTerug">Terug</button>
   <button class="btn ghost" id="iUit" style="color:var(--bad)">Meld af op hierdie foon</button>
-  <p class="muted" style="margin-top:16px;text-align:center">App-weergawe 2026-12-21a</p>
+  <p class="muted" style="margin-top:16px;text-align:center">App-weergawe 2026-12-21b</p>
 </div>
 
 <nav id="nav" class="hide">
@@ -458,10 +458,10 @@ nav button.on{color:var(--navy);font-weight:700}
     // saldo
     $('sTotaal').textContent = R(b.totaal);
     $('sReks').innerHTML = b.reks.map(r => '<div class="card acc"><div class="h" style="display:flex;justify-content:space-between;align-items:center">' +
-      '<div><div class="muted">' + esc(r.naam) + ' se rekening</div><div class="v" style="font-size:26px;font-weight:800;color:var(--navy)">' + R(r.saldo) + '</div></div>' +
+      '<div><div class="muted">' + (r.naam === 'Kontant' ? 'Kontant in die beursie' : esc(r.naam) + ' se rekening') + '</div><div class="v" style="font-size:26px;font-weight:800;color:var(--navy)">' + R(r.saldo) + '</div></div>' +
       '<button class="small" data-reg="' + esc(r.naam) + '">Stel reg</button></div>' +
       '<div class="muted" style="margin-top:6px">Begin ' + R(r.begin) + ' · in ' + R(r.inkomste) + ' · uit ' + R(r.uit) + (r.reg ? ' · regstelling ' + R(r.reg) : '') + '</div>' +
-      '<div class="regf hide" id="rf-' + esc(r.naam) + '"><label class="f">Wat wys die bank nou? (R)</label><input type="number" inputmode="decimal" step="any" class="rfB">' +
+      '<div class="regf hide" id="rf-' + esc(r.naam) + '"><label class="f">' + (r.naam === 'Kontant' ? 'Hoeveel kontant is daar nou? (R)' : 'Wat wys die bank nou? (R)') + '</label><input type="number" inputmode="decimal" step="any" class="rfB">' +
       '<button class="btn" data-regstoor="' + esc(r.naam) + '">Stoor regstelling</button></div></div>').join('');
     $('sOorsig').innerHTML = '<tr><th>Kategorie</th><th class="r">Begroot</th><th class="r">Werklik</th><th class="r">Oor</th></tr>' +
       b.kats.map(c => '<tr><td>' + c.k + '</td><td class="r">' + R(c.b) + '</td><td class="r">' + R(c.w) + '</td><td class="r ' + (c.b - c.w >= 0 ? 'good' : 'bad') + '">' + R(c.b - c.w) + '</td></tr>').join('') +
@@ -500,7 +500,7 @@ nav button.on{color:var(--navy);font-weight:700}
         '<div class="logf hide" id="lf-' + esc(w.id) + '">' +
           '<label class="f">Datum</label><input type="date" class="lfD" value="' + esc($('eDatum').value || b.vd) + '">' +
           '<label class="f">Wat het dit gekos? (R)</label><input type="number" inputmode="decimal" step="any" class="lfB" value="' + Math.max(0, w.begroot - w.gebruik) + '">' +
-          '<label class="f">Uit wie se rekening?</label><select class="rekSel"></select>' +
+          '<label class="f">Betaal uit (rekening of kontant)</label><select class="rekSel"></select>' +
           '<label class="f">Nota (opsioneel)</label><input class="lfN" maxlength="80">' +
           '<label style="display:flex;gap:8px;align-items:center;margin-top:10px;font-size:15px"><input type="checkbox" class="lfK" style="width:22px;height:22px" ' + (w.id === 'w12' ? '' : 'checked') + '> Klaar gedoen</label>' +
           '<button class="btn" data-stoor="' + esc(w.id) + '">Stoor</button></div>' +
@@ -551,7 +551,7 @@ nav button.on{color:var(--navy);font-weight:700}
     const inskrywing = (u, metDatum) => '<div class="item"><div class="h"><div style="min-width:0">' +
       '<div class="t' + (u.Soort === 'Inkomste' ? ' inc' : '') + '">' + (notaSkoon(u.Nota) ? esc(notaSkoon(u.Nota)) : esc(u.Soort === 'Km' ? 'Rit' : u.Soort)) + '</div>' +
       '<div class="muted">' + esc(u.Soort === 'Km' ? 'Rit' : u.Soort) + (POELS.includes(u.Soort) ? '' : (u.Soort === 'Km' ? '' : ' (nie teen R900)')) +
-        (metDatum ? ' · ' + mooi(u.Datum) : '') + ' · ' + esc(u.Wie) + (u.Soort === 'Km' ? '' : ' · ' + esc(u.Rekening || '') + ' se rek.') +
+        (metDatum ? ' · ' + mooi(u.Datum) : '') + ' · ' + esc(u.Wie) + (u.Soort === 'Km' ? '' : ' · ' + (u.Rekening === 'Kontant' ? 'kontant' : esc(u.Rekening || '') + ' se rek.')) +
         (u.WensID ? ' · ' + esc(wensNaam.get(u.WensID) || '') : '') + (tag(u.Nota, 'L') ? ' · ' + dec(tag(u.Nota, 'L'), 1) + ' L' : '') + (tag(u.Nota, 'km') ? ' · Trip ' + dec(tag(u.Nota, 'km'), 1) + ' km' : '') + '</div></div>' +
       '<div style="display:flex;align-items:center;gap:8px;flex-shrink:0"><b' + (u.Soort === 'Inkomste' ? ' class="inc"' : '') + '>' +
         (u.Soort === 'Km' ? dec(num(u.Bedrag), 1) + ' km' : (u.Soort === 'Inkomste' ? '+' : '') + 'R ' + num(u.Bedrag).toLocaleString('en-ZA', {minimumFractionDigits: 2, maximumFractionDigits: 2})) + '</b>' +
@@ -694,7 +694,7 @@ nav button.on{color:var(--navy);font-weight:700}
     const verskil = Math.round((num(veld.value) - r.saldo) * 100) / 100;
     if (!verskil) { toast('Dit klop presies'); $('rf-' + naam).classList.add('hide'); return; }
     st.disabled = true;
-    try { await stuur({aksie: 'voegby', wie: cfg.wie, rekening: naam, datum: vandag(), soort: 'Regstelling', bedrag: verskil, nota: 'Bank wys ' + R(num(veld.value))}); toast('Regstelling van ' + R(verskil) + ' gestoor'); }
+    try { await stuur({aksie: 'voegby', wie: cfg.wie, rekening: naam, datum: vandag(), soort: 'Regstelling', bedrag: verskil, nota: (naam === 'Kontant' ? 'Beursie het ' : 'Bank wys ') + R(num(veld.value))}); toast('Regstelling van ' + R(verskil) + ' gestoor'); }
     catch (er) { showErr(er.message); st.disabled = false; }
   });
   document.addEventListener('click', async e => {
