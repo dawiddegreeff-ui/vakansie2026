@@ -264,7 +264,7 @@ nav button.on{color:var(--navy);font-weight:700}
   <p class="muted" style="margin-top:8px">Die deel-skakel bevat die geheime skakel en kode. Stuur dit net vir julle gesin.</p>
   <button class="btn ghost" id="iTerug">Terug</button>
   <button class="btn ghost" id="iUit" style="color:var(--bad)">Meld af op hierdie foon</button>
-  <p class="muted" style="margin-top:16px;text-align:center">App-weergawe 2026-12-21b</p>
+  <p class="muted" style="margin-top:16px;text-align:center">App-weergawe 2026-12-21c</p>
 </div>
 
 <nav id="nav" class="hide">
@@ -394,7 +394,9 @@ nav button.on{color:var(--navy);font-weight:700}
     const uWerklik = begin_.reduce((a, w) => a + w.gebruik, 0);
     const uDiff = begin_.reduce((a, w) => a + w.begroot, 0) - uWerklik;
     // rekeninge en saldo
-    const reks = (data.rekeninge || []).map(r => ({naam: r.Rekening, begin: num(r.Beginsaldo), salaris: num(r.Salaris), sdatum: r.Salarisdatum || '9999-12-31'}));
+    const reks = (data.rekeninge || []).map(r => ({naam: r.Rekening, begin: num(r.Beginsaldo), salaris: num(r.Salaris), sdatum: r.Salarisdatum || '9999-12-31', apart: String(r.InBalans || '').trim().toLowerCase() === 'nee'}));
+    const apartNaam = new Set(reks.filter(r => r.apart).map(r => r.naam));
+    const familie = reks.filter(r => !r.apart);
     const eerste = reks.length ? reks[0].naam : '';
     const rekVan = u => u.Rekening || eerste;
     const teken_ = u => u.Soort === 'Km' ? 0 : (u.Soort === 'Inkomste' || u.Soort === 'Regstelling' ? num(u.Bedrag) : -num(u.Bedrag));
@@ -406,8 +408,8 @@ nav button.on{color:var(--navy);font-weight:700}
       r.saldo = r.begin + r.inkomste - r.uit + r.reg;
       r.verwag = sy.some(u => u.Soort === 'Inkomste' && u.Datum >= r.sdatum) ? 0 : r.salaris;
     });
-    const totaal = reks.reduce((a, r) => a + r.saldo, 0);
-    const verwagIn = reks.reduce((a, r) => a + r.verwag, 0);
+    const totaal = familie.reduce((a, r) => a + r.saldo, 0);
+    const verwagIn = familie.reduce((a, r) => a + r.verwag, 0);
     const som = f => uit.filter(f).reduce((a, u) => a + num(u.Bedrag), 0);
     const begr = new Map((data.begroting || []).map(r => [r.Kategorie, num(r.Begroot)]));
     const kats = [
@@ -418,8 +420,8 @@ nav button.on{color:var(--navy);font-weight:700}
       {k: 'Huishoudelik', b: begr.get('Huishoudelik') || 0, w: som(u => u.Soort === 'Huishoudelik')},
       {k: 'Ander', b: 0, w: som(u => u.Soort === 'Ander')}
     ];
-    const nieIngetik = -reks.reduce((a, r) => a + r.reg, 0);
-    const plan = reks.reduce((a, r) => a + r.begin + r.salaris, 0) - kats.reduce((a, c) => a + c.b, 0);
+    const nieIngetik = -familie.reduce((a, r) => a + r.reg, 0);
+    const plan = familie.reduce((a, r) => a + r.begin + r.salaris, 0) - kats.reduce((a, c) => a + c.b, 0);
     const verwag = totaal + verwagIn - kats.reduce((a, c) => a + Math.max(0, c.b - c.w), 0);
     const inst2 = data.instellings || {};
     const sEinde = inst2.SaldoEinde || '2027-01-24';
@@ -427,8 +429,8 @@ nav button.on{color:var(--navy);font-weight:700}
     const janDae = Math.max(1, Math.round((parse(sEinde) - parse(einde)) / 864e5));
     const perDagJan = Math.floor((verwag - buffer) / janDae);
     const sDae = []; for (let d = parse(begin); iso(d) <= sEinde; d.setDate(d.getDate() + 1)) sDae.push(iso(d));
-    const beginTot = reks.reduce((a, r) => a + r.begin, 0);
-    const sRye = sDae.filter(d => d <= vd).map(d => ({d, s: beginTot + uit.filter(u => u.Datum <= d).reduce((a, u) => a + teken_(u), 0)}));
+    const beginTot = familie.reduce((a, r) => a + r.begin, 0);
+    const sRye = sDae.filter(d => d <= vd).map(d => ({d, s: beginTot + uit.filter(u => u.Datum <= d && !apartNaam.has(rekVan(u))).reduce((a, u) => a + teken_(u), 0)}));
     // km
     const kmLys = uit.filter(u => u.Soort === 'Km');
     const metL = petrol.filter(u => tag(u.Nota, 'L') > 0);
@@ -457,7 +459,8 @@ nav button.on{color:var(--navy);font-weight:700}
     if (!name.includes(rek)) rek = name.includes(cfg.wie) ? cfg.wie : (name[0] || '');
     // saldo
     $('sTotaal').textContent = R(b.totaal);
-    $('sReks').innerHTML = b.reks.map(r => '<div class="card acc"><div class="h" style="display:flex;justify-content:space-between;align-items:center">' +
+    $('sReks').innerHTML = b.reks.map(r => r.apart ? '<div class="card"><div class="muted">' + esc(r.naam) + ' (apart, nie in die groot balans nie)</div>' +
+      '<div class="v" style="font-size:26px;font-weight:800;color:var(--navy)">' + R(r.uit) + '</div><div class="muted" style="margin-top:6px">Wat tot dusver hierdeur betaal is. Dit tel by die kategorie se uitgawes, maar trek nie van julle eie geld af nie.</div></div>' : '<div class="card acc"><div class="h" style="display:flex;justify-content:space-between;align-items:center">' +
       '<div><div class="muted">' + (r.naam === 'Kontant' ? 'Kontant in die beursie' : esc(r.naam) + ' se rekening') + '</div><div class="v" style="font-size:26px;font-weight:800;color:var(--navy)">' + R(r.saldo) + '</div></div>' +
       '<button class="small" data-reg="' + esc(r.naam) + '">Stel reg</button></div>' +
       '<div class="muted" style="margin-top:6px">Begin ' + R(r.begin) + ' · in ' + R(r.inkomste) + ' · uit ' + R(r.uit) + (r.reg ? ' · regstelling ' + R(r.reg) : '') + '</div>' +
