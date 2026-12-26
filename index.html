@@ -264,7 +264,7 @@ nav button.on{color:var(--navy);font-weight:700}
   <p class="muted" style="margin-top:8px">Die deel-skakel bevat die geheime skakel en kode. Stuur dit net vir julle gesin.</p>
   <button class="btn ghost" id="iTerug">Terug</button>
   <button class="btn ghost" id="iUit" style="color:var(--bad)">Meld af op hierdie foon</button>
-  <p class="muted" style="margin-top:16px;text-align:center">App-weergawe 2026-12-21c</p>
+  <p class="muted" style="margin-top:16px;text-align:center">App-weergawe 2026-12-26a</p>
 </div>
 
 <nav id="nav" class="hide">
@@ -370,9 +370,10 @@ nav button.on{color:var(--navy);font-weight:700}
     const perDag = new Map(dae.map(d => [d, 0]));
     daagliks.forEach(u => { if (perDag.has(u.Datum)) perDag.set(u.Datum, perDag.get(u.Datum) + num(u.Bedrag)); });
     let loop = 0; const rye = [];
+    const nulDae = new Set(uit.filter(u => u.Soort === 'Poel op nul').map(u => u.Datum));
     dae.forEach(d => {
       const sp = perDag.get(d);
-      if (d <= vd) { loop += limiet - sp; rye.push({d, sp, oor: limiet - sp, poel: loop}); }
+      if (d <= vd) { if (nulDae.has(d)) loop = 0; loop += limiet - sp; rye.push({d, sp, oor: limiet - sp, poel: loop}); }
     });
     // petrol
     const petrol = uit.filter(u => u.Soort === 'Petrol');
@@ -399,12 +400,12 @@ nav button.on{color:var(--navy);font-weight:700}
     const familie = reks.filter(r => !r.apart);
     const eerste = reks.length ? reks[0].naam : '';
     const rekVan = u => u.Rekening || eerste;
-    const teken_ = u => u.Soort === 'Km' ? 0 : (u.Soort === 'Inkomste' || u.Soort === 'Regstelling' ? num(u.Bedrag) : -num(u.Bedrag));
+    const teken_ = u => (u.Soort === 'Km' || u.Soort === 'Poel op nul') ? 0 : (u.Soort === 'Inkomste' || u.Soort === 'Regstelling' ? num(u.Bedrag) : -num(u.Bedrag));
     reks.forEach(r => {
       const sy = uit.filter(u => rekVan(u) === r.naam);
       r.inkomste = sy.filter(u => u.Soort === 'Inkomste').reduce((a, u) => a + num(u.Bedrag), 0);
       r.reg = sy.filter(u => u.Soort === 'Regstelling').reduce((a, u) => a + num(u.Bedrag), 0);
-      r.uit = sy.filter(u => u.Soort !== 'Inkomste' && u.Soort !== 'Regstelling' && u.Soort !== 'Km').reduce((a, u) => a + num(u.Bedrag), 0);
+      r.uit = sy.filter(u => u.Soort !== 'Inkomste' && u.Soort !== 'Regstelling' && u.Soort !== 'Km' && u.Soort !== 'Poel op nul').reduce((a, u) => a + num(u.Bedrag), 0);
       r.saldo = r.begin + r.inkomste - r.uit + r.reg;
       r.verwag = sy.some(u => u.Soort === 'Inkomste' && u.Datum >= r.sdatum) ? 0 : r.salaris;
     });
