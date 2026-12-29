@@ -124,6 +124,8 @@ nav button.on{color:var(--navy);font-weight:700}
         <input id="eNota" placeholder="bv. Pick n Pay, roomys en koffie" maxlength="80">
         <label class="f" for="eWens">Teen 'n wenslys-item? (opsioneel)</label>
         <select id="eWens"><option value="">Nee, net 'n gewone uitgawe</option></select>
+        <label class="f" for="eFoto">Strokie (opsioneel): neem 'n foto of kies uit die Gallery</label>
+        <input type="file" id="eFoto" accept="image/*">
         <button class="btn" id="eVoeg">Voeg by</button>
         <p class="muted" style="margin-top:10px"><b>Lekkers</b> is vir roomys, koffie en peuselgoed; <b>Parkeer</b> vir parkeergeld. Albei tel teen die R900 per dag. Kies 'n wenslys-item as die uitgawe deel van 'n beplande uitstappie is (bv. parkering by Lion's Head), dan tel dit ook by daardie item se begroting. <b>Huishoudelik</b> is vir toiletware, medisyne, doeke en sulke goed. Huishoudelik, Blyplek en Ander tel nie teen die R900 per dag nie, maar wel teen die saldo.</p>
       </div>
@@ -264,7 +266,7 @@ nav button.on{color:var(--navy);font-weight:700}
   <p class="muted" style="margin-top:8px">Die deel-skakel bevat die geheime skakel en kode. Stuur dit net vir julle gesin.</p>
   <button class="btn ghost" id="iTerug">Terug</button>
   <button class="btn ghost" id="iUit" style="color:var(--bad)">Meld af op hierdie foon</button>
-  <p class="muted" style="margin-top:16px;text-align:center">App-weergawe 2026-12-26a</p>
+  <p class="muted" style="margin-top:16px;text-align:center">App-weergawe 2026-12-29a</p>
 </div>
 
 <nav id="nav" class="hide">
@@ -348,10 +350,37 @@ nav button.on{color:var(--navy);font-weight:700}
     if (j.fout) throw new Error(j.fout);
     data = skoonmaak(j); localStorage.setItem(LS.data, JSON.stringify(j)); showErr('');
     teken();
+    return j;
+  }
+  // Verklein 'n foto tot hoogstens 1600 px en gee dit as JPEG base64 terug.
+  function verklein(leer) {
+    return new Promise((klaar, fout) => {
+      const url = URL.createObjectURL(leer);
+      const img = new Image();
+      img.onload = () => {
+        const sk = Math.min(1, 1600 / Math.max(img.width, img.height));
+        const c = document.createElement('canvas');
+        c.width = Math.round(img.width * sk); c.height = Math.round(img.height * sk);
+        c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+        URL.revokeObjectURL(url);
+        klaar(c.toDataURL('image/jpeg', 0.8).split(',')[1]);
+      };
+      img.onerror = () => { URL.revokeObjectURL(url); fout(new Error('Kon nie die foto lees nie')); };
+      img.src = url;
+    });
+  }
+  async function laaiOp(id, leer, soortFoto, naam) {
+    toast('Foto word opgelaai…');
+    try {
+      const b64 = await verklein(leer);
+      await stuur({aksie: 'oplaai', id, soort: soortFoto, naam, mime: 'image/jpeg', data: b64});
+      toast(soortFoto === 'bank' ? 'Bankskermskoot gestoor' : 'Strokie gestoor');
+      return true;
+    } catch (e) { showErr('Foto nie gestoor nie: ' + e.message + '. Die uitgawe self is wel gestoor; jy kan die foto later by Lys aanheg.'); return false; }
   }
   async function voegBy(lyf, knop, sukses) {
     if (knop) knop.disabled = true;
-    try { await stuur(Object.assign({aksie: 'voegby', wie: cfg.wie, rekening: rek}, lyf)); toast(sukses); return true; }
+    try { const j = await stuur(Object.assign({aksie: 'voegby', wie: cfg.wie, rekening: rek}, lyf)); toast(sukses); return (j && j.nuweId) || true; }
     catch (e) { showErr('Nie gestoor nie: ' + e.message + '. Probeer weer.'); return false; }
     finally { if (knop) knop.disabled = false; }
   }
@@ -466,6 +495,7 @@ nav button.on{color:var(--navy);font-weight:700}
       '<button class="small" data-reg="' + esc(r.naam) + '">Stel reg</button></div>' +
       '<div class="muted" style="margin-top:6px">Begin ' + R(r.begin) + ' · in ' + R(r.inkomste) + ' · uit ' + R(r.uit) + (r.reg ? ' · regstelling ' + R(r.reg) : '') + '</div>' +
       '<div class="regf hide" id="rf-' + esc(r.naam) + '"><label class="f">' + (r.naam === 'Kontant' ? 'Hoeveel kontant is daar nou? (R)' : 'Wat wys die bank nou? (R)') + '</label><input type="number" inputmode="decimal" step="any" class="rfB">' +
+      '<label class="f">Bankskermskoot (opsioneel)</label><input type="file" accept="image/*" class="rfF">' +
       '<button class="btn" data-regstoor="' + esc(r.naam) + '">Stoor regstelling</button></div></div>').join('');
     $('sOorsig').innerHTML = '<tr><th>Kategorie</th><th class="r">Begroot</th><th class="r">Werklik</th><th class="r">Oor</th></tr>' +
       b.kats.map(c => '<tr><td>' + c.k + '</td><td class="r">' + R(c.b) + '</td><td class="r">' + R(c.w) + '</td><td class="r ' + (c.b - c.w >= 0 ? 'good' : 'bad') + '">' + R(c.b - c.w) + '</td></tr>').join('') +
@@ -559,6 +589,8 @@ nav button.on{color:var(--navy);font-weight:700}
         (u.WensID ? ' · ' + esc(wensNaam.get(u.WensID) || '') : '') + (tag(u.Nota, 'L') ? ' · ' + dec(tag(u.Nota, 'L'), 1) + ' L' : '') + (tag(u.Nota, 'km') ? ' · Trip ' + dec(tag(u.Nota, 'km'), 1) + ' km' : '') + '</div></div>' +
       '<div style="display:flex;align-items:center;gap:8px;flex-shrink:0"><b' + (u.Soort === 'Inkomste' ? ' class="inc"' : '') + '>' +
         (u.Soort === 'Km' ? dec(num(u.Bedrag), 1) + ' km' : (u.Soort === 'Inkomste' ? '+' : '') + 'R ' + num(u.Bedrag).toLocaleString('en-ZA', {minimumFractionDigits: 2, maximumFractionDigits: 2})) + '</b>' +
+      (u.Strokie ? '<a class="small" href="' + esc(u.Strokie) + '" target="_blank" rel="noopener" aria-label="Wys strokie" style="text-decoration:none">📎</a>'
+        : (u.Soort === 'Km' || u.Soort === 'Poel op nul' ? '' : '<button class="small" data-heg="' + esc(u.ID) + '" aria-label="Heg strokie aan" title="Heg strokie aan">+📎</button>')) +
       '<button class="small" data-del="' + esc(u.ID) + '" aria-label="Verwyder">×</button></div></div></div>';
     const sorteer = a => a.slice().sort((x, y) => (y.Datum + y.Tyd).localeCompare(x.Datum + x.Tyd));
     // vandag se transaksies (vir die gekose datum)
@@ -641,8 +673,13 @@ nav button.on{color:var(--navy);font-weight:700}
   $('eVoeg').addEventListener('click', async () => {
     const bedrag = num($('eBedrag').value);
     if (!bedrag) { toast('Tik eers \'n bedrag in'); return; }
-    const ok = await voegBy({datum: $('eDatum').value || vandag(), soort, bedrag, nota: $('eNota').value.trim(), wensId: $('eWens').value}, $('eVoeg'), R(bedrag) + ' bygevoeg');
-    if (ok) { $('eBedrag').value = ''; $('eNota').value = ''; $('eWens').value = ''; }
+    const datum = $('eDatum').value || vandag(), nota = $('eNota').value.trim(), foto = $('eFoto').files[0];
+    const ok = await voegBy({datum, soort, bedrag, nota, wensId: $('eWens').value}, $('eVoeg'), R(bedrag) + ' bygevoeg');
+    if (ok) {
+      $('eBedrag').value = ''; $('eNota').value = ''; $('eWens').value = ''; $('eFoto').value = '';
+      if (foto && typeof ok === 'string') await laaiOp(ok, foto, 'strokie', datum + ' ' + soort + ' R' + bedrag + (nota ? ' ' + nota : ''));
+      else if (foto) showErr('Die uitgawe is gestoor, maar die strokie nie: die sigblad se skrip ondersteun nog nie foto\'s nie.');
+    }
   });
   $('fVoeg').addEventListener('click', async () => {
     const bedrag = num($('fBedrag').value);
@@ -696,10 +733,28 @@ nav button.on{color:var(--navy);font-weight:700}
     const b = bereken();
     const r = b.reks.find(x => x.naam === naam);
     const verskil = Math.round((num(veld.value) - r.saldo) * 100) / 100;
-    if (!verskil) { toast('Dit klop presies'); $('rf-' + naam).classList.add('hide'); return; }
+    const foto = $('rf-' + naam).querySelector('.rfF').files[0];
+    if (!verskil && !foto) { toast('Dit klop presies'); $('rf-' + naam).classList.add('hide'); return; }
     st.disabled = true;
-    try { await stuur({aksie: 'voegby', wie: cfg.wie, rekening: naam, datum: vandag(), soort: 'Regstelling', bedrag: verskil, nota: (naam === 'Kontant' ? 'Beursie het ' : 'Bank wys ') + R(num(veld.value))}); toast('Regstelling van ' + R(verskil) + ' gestoor'); }
+    const nota = (naam === 'Kontant' ? 'Beursie het ' : 'Bank wys ') + R(num(veld.value)) + (verskil ? '' : ' (klop)');
+    try {
+      const j = await stuur({aksie: 'voegby', wie: cfg.wie, rekening: naam, datum: vandag(), soort: 'Regstelling', bedrag: verskil, nota});
+      toast(verskil ? 'Regstelling van ' + R(verskil) + ' gestoor' : 'Dit klop presies');
+      if (foto && j && j.nuweId) await laaiOp(j.nuweId, foto, 'bank', vandag() + ' ' + naam + ' ' + nota);
+    }
     catch (er) { showErr(er.message); st.disabled = false; }
+  });
+  const hegVeld = document.createElement('input');
+  hegVeld.type = 'file'; hegVeld.accept = 'image/*'; hegVeld.style.display = 'none'; document.body.appendChild(hegVeld);
+  let hegId = '';
+  document.addEventListener('click', e => {
+    const h = e.target.closest('[data-heg]'); if (!h) return;
+    hegId = h.dataset.heg; hegVeld.value = ''; hegVeld.click();
+  });
+  hegVeld.addEventListener('change', async () => {
+    const f = hegVeld.files[0]; if (!f || !hegId) return;
+    const u = (data.uitgawes || []).find(x => x.ID === hegId) || {};
+    await laaiOp(hegId, f, u.Soort === 'Regstelling' ? 'bank' : 'strokie', (u.Datum || vandag()) + ' ' + (u.Soort || '') + ' R' + (u.Bedrag || '') + ' ' + (u.Nota || ''));
   });
   document.addEventListener('click', async e => {
     const k = e.target.closest('[data-del]'); if (!k) return;
