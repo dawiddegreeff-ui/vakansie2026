@@ -20,6 +20,11 @@ header .top button{background:rgba(255,255,255,.15);color:#fff;border:0;border-r
 header .lbl{margin-top:14px;font-size:14px;opacity:.85}
 header .pool{font-size:44px;font-weight:800;letter-spacing:-.02em;line-height:1.1}
 header .sub{font-size:14px;opacity:.9;margin-top:4px}
+.hpole{display:flex;gap:10px;margin-top:12px}
+.hpole>div{flex:1 1 0;background:rgba(255,255,255,.12);border-radius:14px;padding:10px 12px;min-width:0}
+.hpole .k{font-size:13px;opacity:.85}
+.hpole .v{font-size:28px;font-weight:800;line-height:1.15;letter-spacing:-.01em}
+.hpole .s{font-size:12.5px;opacity:.9;margin-top:2px}
 .card{background:var(--card);border-radius:16px;padding:16px;margin-top:14px;box-shadow:0 2px 10px rgba(14,59,92,.06)}
 h2{font-size:19px;color:var(--navy);margin:20px 0 4px}
 .muted{color:var(--muted);font-size:14px;line-height:1.4}
@@ -84,10 +89,15 @@ nav button.on{color:var(--navy);font-weight:700}
 <div id="app" class="hide">
   <header>
     <div class="top"><span id="hWie"></span><button id="hInst" aria-label="Instellings">Instellings</button></div>
-    <div class="lbl" id="hLbl">Poel tot vandag</div>
-    <div class="pool" id="hPool">R 0</div>
-    <div class="sub" id="hSub"></div>
-    <div class="sub hide" id="hUit" style="margin-top:8px;font-weight:700"></div>
+    <div id="hEen">
+      <div class="lbl" id="hLbl">Poel tot vandag</div>
+      <div class="pool" id="hPool">R 0</div>
+      <div class="sub" id="hSub"></div>
+    </div>
+    <div class="hpole hide" id="hTwee">
+      <div><div class="k" id="hKosK">Kos-poel</div><div class="v" id="hKos">R 0</div><div class="s" id="hKosS"></div></div>
+      <div><div class="k">Uitstappie-poel</div><div class="v" id="hUitV">R 0</div><div class="s" id="hUitS"></div></div>
+    </div>
   </header>
   <div class="wrap">
     <div id="err" class="err hide"></div>
@@ -293,7 +303,7 @@ nav button.on{color:var(--navy);font-weight:700}
   <p class="muted" style="margin-top:8px">Die deel-skakel bevat die geheime skakel en kode. Stuur dit net vir julle gesin.</p>
   <button class="btn ghost" id="iTerug">Terug</button>
   <button class="btn ghost" id="iUit" style="color:var(--bad)">Meld af op hierdie foon</button>
-  <p class="muted" style="margin-top:16px;text-align:center">App-weergawe 2026-12-30b</p>
+  <p class="muted" style="margin-top:16px;text-align:center">App-weergawe 2026-12-30c</p>
 </div>
 
 <nav id="nav" class="hide">
@@ -558,11 +568,18 @@ nav button.on{color:var(--navy);font-weight:700}
     const kies = $('eDatum').value || b.vd;
     if (b.pole && b.vd >= b.vanaf) {
       const k = b.kos, perT = {dag: 'per dag', week: 'per week', tydperk: 'vir die hele tydperk'};
-      $('hLbl').textContent = k.per === 'tydperk' ? 'Kosgeld oor' : 'Kos-poel tot vandag';
-      $('hPool').textContent = R(k.poel);
-      $('hSub').textContent = (k.poel >= 0 ? 'Kos is op koers. ' : 'Kos is agter. ') + 'Kosbegroting: ' + R(k.bedrag) + ' ' + perT[k.per] + '.';
-      $('hUit').classList.remove('hide');
-      $('hUit').textContent = 'Uitstappie-poel oor: ' + R(b.uitp.oor) + ' van ' + R(b.uitp.totaal);
+      const kort = d => { const x = parse(d); return x.getDate() + ' ' + MAANDE[x.getMonth()]; };
+      const tyd = kort(b.vanaf) + ' – ' + kort(b.einde);
+      const beskryf = p => p.per === 'tydperk' ? R(p.bedrag) + ' vir ' + tyd : R(p.bedrag) + ' ' + perT[p.per] + ' tot ' + kort(b.einde);
+      $('hEen').classList.add('hide'); $('hTwee').classList.remove('hide');
+      $('hKosK').textContent = k.per === 'tydperk' ? 'Kosgeld oor' : 'Kos-poel tot vandag';
+      $('hKos').textContent = R(k.poel);
+      $('hKos').style.color = k.poel >= 0 ? '' : '#FFC9B8';
+      $('hKosS').textContent = beskryf(k);
+      const u = b.uitp;
+      $('hUitV').textContent = R(u.per === 'tydperk' ? u.oor : u.poel);
+      $('hUitV').style.color = (u.per === 'tydperk' ? u.oor : u.poel) >= 0 ? '' : '#FFC9B8';
+      $('hUitS').textContent = beskryf(u) + (u.per === 'tydperk' ? '' : ' · ' + R(u.oor) + ' oor vir die res');
       const ksp = k.spMap.has(kies) ? k.spMap.get(kies) : 0;
       $('vDagLbl').textContent = 'Kos op ' + mooi(kies);
       $('vDag').textContent = R(ksp);
@@ -573,7 +590,7 @@ nav button.on{color:var(--navy);font-weight:700}
       grafiek({dae: k.dae, rye: k.ry, poel: k.poel, limiet: k.toel});
     } else {
       $('hLbl').textContent = 'Poel tot vandag';
-      $('hUit').classList.add('hide');
+      $('hEen').classList.remove('hide'); $('hTwee').classList.add('hide');
       $('hPool').textContent = R(b.poel);
       $('hSub').textContent = b.poel >= 0 ? 'Julle is voor. Dit is geld vir iets ekstra. Elke dag gee ' + R(b.limiet) + '.'
                                            : 'Julle is agter. Spandeer die volgende paar dae minder.';
