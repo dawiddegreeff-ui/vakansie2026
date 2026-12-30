@@ -243,6 +243,16 @@ nav button.on{color:var(--navy);font-weight:700}
         <div id="bVoorskou" class="muted" style="margin-top:12px"></div>
         <button class="btn" id="bStoor">Stoor begroting</button>
       </div>
+      <div class="card acc hide" id="rKaart">
+        <div style="font-weight:700;color:var(--navy)">Reserwe</div>
+        <div class="v big" id="rOor" style="font-weight:800;color:var(--navy)">R 0</div>
+        <div class="muted" id="rSub"></div>
+        <label class="f" for="rBedrag">Skuif (R)</label>
+        <div class="row"><input type="number" id="rBedrag" inputmode="decimal" step="any" style="flex:1 1 110px">
+          <select id="rNa" style="flex:1 1 150px"><option value="uit">na die uitstappie-poel</option><option value="kos">na die kos-poel</option><option value="petrol">na petrol</option><option value="jan">na ná 8 Jan</option></select></div>
+        <button class="btn" id="rSkuif">Skuif</button>
+        <p class="muted" style="margin-top:8px">Om 'n skuif ongedaan te maak, vee die <b>Toewysing</b> in die lys uit.</p>
+      </div>
       <div class="card">
         <div style="font-weight:700;color:var(--navy)">Laaste recon</div>
         <div id="rRecon" class="muted" style="margin-top:6px;white-space:pre-line">Nog geen recon nie. Die recon loop elke aand om 22:00.</div>
@@ -305,7 +315,7 @@ nav button.on{color:var(--navy);font-weight:700}
   <p class="muted" style="margin-top:8px">Die deel-skakel bevat die geheime skakel en kode. Stuur dit net vir julle gesin.</p>
   <button class="btn ghost" id="iTerug">Terug</button>
   <button class="btn ghost" id="iUit" style="color:var(--bad)">Meld af op hierdie foon</button>
-  <p class="muted" style="margin-top:16px;text-align:center">App-weergawe 2026-12-30d</p>
+  <p class="muted" style="margin-top:16px;text-align:center">App-weergawe 2026-12-30e</p>
 </div>
 
 <nav id="nav" class="hide">
@@ -338,7 +348,7 @@ nav button.on{color:var(--navy);font-weight:700}
   const mooi = s => { const d = parse(s); return DAE[d.getDay()] + ' ' + d.getDate() + ' ' + MAANDE[d.getMonth()]; };
   const vandag = () => iso(new Date());
   const tag = (n, k) => { const m = String(n || '').match(new RegExp('\\[' + k + ':([\\d.]+)\\]')); return m ? Number(m[1]) : 0; };
-  const notaSkoon = n => String(n || '').replace(/\s*\[(L|km):[\d.]+\]/g, '').replace(/\s*\[poel:kos\]/g, '').trim();
+  const notaSkoon = n => String(n || '').replace(/\s*\[(L|km):[\d.]+\]/g, '').replace(/\s*\[poel:kos\]/g, '').replace(/\s*\[na:\w+\]/g, '').trim();
   const uitKospoel = u => /\[poel:kos\]/.test(String(u.Nota || ''));
   const dec = (n, d) => n.toFixed(d).replace('.', ',');
   const toast = t => { const el = $('toast'); el.textContent = t; el.classList.add('show'); setTimeout(() => el.classList.remove('show'), 2200); };
@@ -448,23 +458,29 @@ nav button.on{color:var(--navy);font-weight:700}
     const KOSK = ['Kos'], UITK = ['Uitstappie', 'Uiteet', 'Lekkers', 'Parkeer'];
     const vanaf = inst.PoleVanaf || '';
     const pole = !!vanaf && vanaf <= einde;
-    const maakPoel = (bedrag, per, hoort) => {
+    // reserwe: Instellings.Reserwe min toewysings (rye met Soort "Toewysing" en [na:uit|kos|jan] in die nota)
+    const toew = uit.filter(u => u.Soort === 'Toewysing');
+    const naSom = k => toew.filter(u => String(u.Nota || '').includes('[na:' + k + ']')).reduce((a, u) => a + num(u.Bedrag), 0);
+    const ekstraUit = naSom('uit'), ekstraKos = naSom('kos'), naJan = naSom('jan'), ekstraPetrol = naSom('petrol');
+    const reserwe = num(inst.Reserwe || 0), reserweOor = reserwe - ekstraUit - ekstraKos - naJan - ekstraPetrol;
+    const maakPoel = (bedrag, per, hoort, ekstra) => {
       const pd = dae.filter(d => d >= vanaf);
       const toel = per === 'week' ? bedrag / 7 : (per === 'tydperk' ? bedrag / Math.max(1, pd.length) : bedrag);
-      const totaal = per === 'tydperk' ? bedrag : toel * pd.length;
+      const totaal = (per === 'tydperk' ? bedrag : toel * pd.length) + (ekstra || 0);
       const spMap = new Map(pd.map(d => [d, 0]));
       uit.forEach(u => { if (hoort(u) && spMap.has(u.Datum)) spMap.set(u.Datum, spMap.get(u.Datum) + num(u.Bedrag)); });
       const spent = [...spMap.values()].reduce((a, v) => a + v, 0);
       let run = 0; const ry = [];
+      run = ekstra || 0;
       pd.forEach(d => { if (d <= vd) { const sp = spMap.get(d); run += (per === 'tydperk' ? 0 : toel) - sp; ry.push({d, sp, poel: per === 'tydperk' ? totaal - [...spMap.entries()].filter(e => e[0] <= d).reduce((a, e) => a + e[1], 0) : run}); } });
       const poel = per === 'tydperk' ? totaal - spent : run;
       const voor = uit.filter(u => hoort(u) && u.Datum < vanaf).reduce((a, u) => a + num(u.Bedrag), 0);
-      return {per, bedrag, toel, totaal, spent, poel, oor: totaal - spent, ry, spMap, voor, dae: pd};
+      return {per, bedrag, toel, totaal, spent, poel, oor: totaal - spent, ry, spMap, voor, dae: pd, ekstra: ekstra || 0};
     };
     const isKos = u => KOSK.includes(u.Soort) || (UITK.includes(u.Soort) && uitKospoel(u));
     const isUit = u => UITK.includes(u.Soort) && !uitKospoel(u);
-    const kos = pole ? maakPoel(num(inst.KosBedrag || 450), inst.KosPer || 'dag', isKos) : null;
-    const uitp = pole ? maakPoel(num(inst.UitBedrag || 0), inst.UitPer || 'tydperk', isUit) : null;
+    const kos = pole ? maakPoel(num(inst.KosBedrag || 450), inst.KosPer || 'dag', isKos, ekstraKos) : null;
+    const uitp = pole ? maakPoel(num(inst.UitBedrag || 0), inst.UitPer || 'tydperk', isUit, ekstraUit) : null;
     // petrol
     const petrol = uit.filter(u => u.Soort === 'Petrol');
     const pIn = petrol.reduce((a, u) => a + num(u.Bedrag), 0);
@@ -474,7 +490,7 @@ nav button.on{color:var(--navy);font-weight:700}
       const k = Math.min(n, Math.max(0, Math.round((nou - van) / 864e5) + 1));
       return {rit: r.Rit, begroot: num(r.Begroot), totNou: num(r.Begroot) * k / n};
     });
-    const pBegroot = ritte.reduce((a, r) => a + r.begroot, 0);
+    const pBegroot = ritte.reduce((a, r) => a + r.begroot, 0) + ekstraPetrol;
     const pTot = Math.round(ritte.reduce((a, r) => a + r.totNou, 0));
     // wenslys
     const wens = (data.wenslys || []).filter(w => w.Doen === 'Ja').map(w => {
@@ -490,12 +506,12 @@ nav button.on{color:var(--navy);font-weight:700}
     const familie = reks.filter(r => !r.apart);
     const eerste = reks.length ? reks[0].naam : '';
     const rekVan = u => u.Rekening || eerste;
-    const teken_ = u => (u.Soort === 'Km' || u.Soort === 'Poel op nul') ? 0 : (u.Soort === 'Inkomste' || u.Soort === 'Regstelling' ? num(u.Bedrag) : -num(u.Bedrag));
+    const teken_ = u => (u.Soort === 'Km' || u.Soort === 'Poel op nul' || u.Soort === 'Toewysing') ? 0 : (u.Soort === 'Inkomste' || u.Soort === 'Regstelling' ? num(u.Bedrag) : -num(u.Bedrag));
     reks.forEach(r => {
       const sy = uit.filter(u => rekVan(u) === r.naam);
       r.inkomste = sy.filter(u => u.Soort === 'Inkomste').reduce((a, u) => a + num(u.Bedrag), 0);
       r.reg = sy.filter(u => u.Soort === 'Regstelling').reduce((a, u) => a + num(u.Bedrag), 0);
-      r.uit = sy.filter(u => u.Soort !== 'Inkomste' && u.Soort !== 'Regstelling' && u.Soort !== 'Km' && u.Soort !== 'Poel op nul').reduce((a, u) => a + num(u.Bedrag), 0);
+      r.uit = sy.filter(u => u.Soort !== 'Inkomste' && u.Soort !== 'Regstelling' && u.Soort !== 'Km' && u.Soort !== 'Poel op nul' && u.Soort !== 'Toewysing').reduce((a, u) => a + num(u.Bedrag), 0);
       r.saldo = r.begin + r.inkomste - r.uit + r.reg;
       r.verwag = sy.some(u => u.Soort === 'Inkomste' && u.Datum >= r.sdatum) ? 0 : r.salaris;
     });
@@ -504,13 +520,14 @@ nav button.on{color:var(--navy);font-weight:700}
     const som = f => uit.filter(f).reduce((a, u) => a + num(u.Bedrag), 0);
     const begr = new Map((data.begroting || []).map(r => [r.Kategorie, num(r.Begroot)]));
     const kats = [
-      {k: 'Kos', b: pole ? kos.voor + kos.totaal : (begr.get('Kos') || 0), w: som(u => u.Soort === 'Kos')},
-      {k: 'Uitstappies, uiteet, lekkers en parkeer', b: pole ? uitp.voor + uitp.totaal : (begr.get('Uitstappies en uiteet') || 0), w: som(u => ['Uitstappie', 'Uiteet', 'Lekkers', 'Parkeer'].includes(u.Soort))},
-      {k: 'Petrol', b: begr.get('Petrol') || 0, w: som(u => u.Soort === 'Petrol')},
+      {k: 'Kos', b: pole ? kos.voor + kos.totaal : (begr.get('Kos') || 0), w: som(u => pole ? isKos(u) : u.Soort === 'Kos')},
+      {k: 'Uitstappies, uiteet, lekkers en parkeer', b: pole ? uitp.voor + uitp.totaal : (begr.get('Uitstappies en uiteet') || 0), w: som(u => pole ? isUit(u) : ['Uitstappie', 'Uiteet', 'Lekkers', 'Parkeer'].includes(u.Soort))},
+      {k: 'Petrol', b: (begr.get('Petrol') || 0) + ekstraPetrol, w: som(u => u.Soort === 'Petrol')},
       {k: 'Blyplek', b: begr.get('Blyplek') || 0, w: som(u => u.Soort === 'Blyplek')},
       {k: 'Huishoudelik', b: begr.get('Huishoudelik') || 0, w: som(u => u.Soort === 'Huishoudelik')},
       {k: 'Ander', b: 0, w: som(u => u.Soort === 'Ander')}
     ];
+    if (reserwe) kats.push({k: 'Reserwe (nog nie toegewys nie)', b: Math.max(0, reserweOor), w: 0});
     const nieIngetik = -familie.reduce((a, r) => a + r.reg, 0);
     const plan = familie.reduce((a, r) => a + r.begin + r.salaris, 0) - kats.reduce((a, c) => a + c.b, 0);
     const verwag = totaal + verwagIn - kats.reduce((a, c) => a + Math.max(0, c.b - c.w), 0);
@@ -539,7 +556,7 @@ nav button.on{color:var(--navy);font-weight:700}
     const kptBegroot = (data.ritte || []).filter(r => /Kaapstad|stad/i.test(r.Rit)).reduce((a, r) => a + num(r.Begroot), 0);
     const kmKptB = Math.round(kptBegroot / randPerKm);
     return {kmplW, prysW, nTrip: metTrip.length, kmLys, kmTot, kmKpt, kmKptB, randPerKm, kmpl, prys, limiet, dae, vd, rye, poel: loop, perDag, petrol, pIn, ritte, pBegroot, pTot, wens, uWerklik, uDiff, uit,
-            reks, totaal, verwagIn, kats, nieIngetik, plan, verwag, buffer, janDae, perDagJan, sDae, sRye, einde, pole, vanaf, kos, uitp, inst};
+            reks, totaal, verwagIn, kats, nieIngetik, plan, verwag, buffer, janDae, perDagJan, sDae, sRye, einde, pole, vanaf, kos, uitp, inst, reserwe, reserweOor, ekstraUit, ekstraKos, ekstraPetrol, naJan};
   }
 
   // ---------- teken ----------
@@ -575,7 +592,7 @@ nav button.on{color:var(--navy);font-weight:700}
       const k = b.kos, perT = {dag: 'per dag', week: 'per week', tydperk: 'vir die hele tydperk'};
       const kort = d => { const x = parse(d); return x.getDate() + ' ' + MAANDE[x.getMonth()]; };
       const tyd = kort(b.vanaf) + ' – ' + kort(b.einde);
-      const beskryf = p => p.per === 'tydperk' ? R(p.bedrag) + ' vir ' + tyd : R(p.bedrag) + ' ' + perT[p.per] + ' tot ' + kort(b.einde);
+      const beskryf = p => (p.per === 'tydperk' ? R(p.bedrag) + ' vir ' + tyd : R(p.bedrag) + ' ' + perT[p.per] + ' tot ' + kort(b.einde)) + (p.ekstra ? ' + ' + R(p.ekstra) + ' reserwe' : '');
       $('hEen').classList.add('hide'); $('hTwee').classList.remove('hide');
       $('hKosK').textContent = k.per === 'tydperk' ? 'Kosgeld oor' : 'Kos-poel tot vandag';
       $('hKos').textContent = R(k.poel);
@@ -618,6 +635,11 @@ nav button.on{color:var(--navy);font-weight:700}
       $('uPas').innerHTML = pasLys(b);
     } else $('uPoelKaart').classList.add('hide');
     begrotingVoorskou();
+    $('rKaart').classList.toggle('hide', !b.reserwe);
+    if (b.reserwe) {
+      $('rOor').textContent = R(b.reserweOor);
+      $('rSub').textContent = 'Van ' + R(b.reserwe) + ': ' + R(b.ekstraUit) + ' na uitstappies, ' + R(b.ekstraKos) + ' na kos, ' + R(b.ekstraPetrol) + ' na petrol, ' + R(b.naJan) + ' na ná 8 Jan. Wat nog nie toegewys is nie, word eenkant gehou en tel nie as geld vir Januarie nie.';
+    }
     const ri = b.inst || {};
     $('rRecon').textContent = ri.LaasteRecon ? ri.LaasteRecon + (ri.ReconVerslag ? '\n' + ri.ReconVerslag : '') : 'Nog geen recon nie. Die recon loop elke aand om 22:00.';
     // uitstappies
@@ -690,7 +712,7 @@ nav button.on{color:var(--navy);font-weight:700}
       '<div style="display:flex;align-items:center;gap:8px;flex-shrink:0"><b' + (u.Soort === 'Inkomste' ? ' class="inc"' : '') + '>' +
         (u.Soort === 'Km' ? dec(num(u.Bedrag), 1) + ' km' : (u.Soort === 'Inkomste' ? '+' : '') + 'R ' + num(u.Bedrag).toLocaleString('en-ZA', {minimumFractionDigits: 2, maximumFractionDigits: 2})) + '</b>' +
       (u.Strokie ? '<a class="small" href="' + esc(u.Strokie) + '" target="_blank" rel="noopener" aria-label="Wys strokie" style="text-decoration:none">📎</a>'
-        : (u.Soort === 'Km' || u.Soort === 'Poel op nul' ? '' : '<button class="small" data-heg="' + esc(u.ID) + '" aria-label="Heg strokie aan" title="Heg strokie aan">+📎</button>')) +
+        : (u.Soort === 'Km' || u.Soort === 'Poel op nul' || u.Soort === 'Toewysing' ? '' : '<button class="small" data-heg="' + esc(u.ID) + '" aria-label="Heg strokie aan" title="Heg strokie aan">+📎</button>')) +
       '<button class="small" data-del="' + esc(u.ID) + '" aria-label="Verwyder">×</button></div></div></div>';
     const sorteer = a => a.slice().sort((x, y) => (y.Datum + y.Tyd).localeCompare(x.Datum + x.Tyd));
     // vandag se transaksies (vir die gekose datum)
@@ -777,6 +799,15 @@ nav button.on{color:var(--navy);font-weight:700}
       '<div style="margin-top:4px">Verwag oor op ' + mooi(b.einde) + ': <b class="' + (b.verwag >= nou.verwag ? 'good' : 'bad') + '">' + R(b.verwag) + '</b>' + (gestoor ? '' : ' (nou ' + R(nou.verwag) + ')') + '</div>' +
       '<div style="margin-top:8px">' + pasLys(b) + '</div>' + (gestoor ? '' : '<div style="margin-top:6px;color:var(--bad)">Nog nie gestoor nie.</div>');
   }
+  $('rSkuif').addEventListener('click', async () => {
+    const bedrag = num($('rBedrag').value), na = $('rNa').value;
+    if (!(bedrag > 0)) { toast('Tik eers \'n bedrag in'); return; }
+    const b = bereken();
+    if (bedrag > b.reserweOor + 0.005) { toast('Daar is net ' + R(b.reserweOor) + ' in die reserwe'); return; }
+    const teks = {uit: 'na die uitstappie-poel', kos: 'na die kos-poel', petrol: 'na petrol', jan: 'na ná 8 Jan'}[na];
+    const ok = await voegBy({datum: vandag(), soort: 'Toewysing', bedrag, nota: 'Reserwe ' + teks + ' [na:' + na + ']', rekening: ''}, $('rSkuif'), R(bedrag) + ' geskuif ' + teks);
+    if (ok) $('rBedrag').value = '';
+  });
   ['bVanaf', 'bKos', 'bKosPer', 'bUit', 'bUitPer'].forEach(id => $(id).addEventListener('input', () => { begrVuil = true; begrotingVoorskou(); }));
   $('bStoor').addEventListener('click', async () => {
     const ov = begrotingOv();
