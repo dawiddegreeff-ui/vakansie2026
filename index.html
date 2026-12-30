@@ -135,6 +135,8 @@ nav button.on{color:var(--navy);font-weight:700}
         <input id="eNota" placeholder="bv. Pick n Pay, roomys en koffie" maxlength="80">
         <label class="f" for="eWens">Teen 'n wenslys-item? (opsioneel)</label>
         <select id="eWens"><option value="">Nee, net 'n gewone uitgawe</option></select>
+        <div id="ePoelW" class="hide"><label class="f" for="ePoel">Uit watter poel?</label>
+        <select id="ePoel"><option value="uit">Uitstappie-poel</option><option value="kos">Kos-poel (bv. 'n ete in plaas van kruideniersware)</option></select></div>
         <label class="f" for="eFoto">Strokie (opsioneel): neem 'n foto of kies uit die Gallery</label>
         <input type="file" id="eFoto" accept="image/*">
         <button class="btn" id="eVoeg">Voeg by</button>
@@ -303,7 +305,7 @@ nav button.on{color:var(--navy);font-weight:700}
   <p class="muted" style="margin-top:8px">Die deel-skakel bevat die geheime skakel en kode. Stuur dit net vir julle gesin.</p>
   <button class="btn ghost" id="iTerug">Terug</button>
   <button class="btn ghost" id="iUit" style="color:var(--bad)">Meld af op hierdie foon</button>
-  <p class="muted" style="margin-top:16px;text-align:center">App-weergawe 2026-12-30c</p>
+  <p class="muted" style="margin-top:16px;text-align:center">App-weergawe 2026-12-30d</p>
 </div>
 
 <nav id="nav" class="hide">
@@ -336,7 +338,8 @@ nav button.on{color:var(--navy);font-weight:700}
   const mooi = s => { const d = parse(s); return DAE[d.getDay()] + ' ' + d.getDate() + ' ' + MAANDE[d.getMonth()]; };
   const vandag = () => iso(new Date());
   const tag = (n, k) => { const m = String(n || '').match(new RegExp('\\[' + k + ':([\\d.]+)\\]')); return m ? Number(m[1]) : 0; };
-  const notaSkoon = n => String(n || '').replace(/\s*\[(L|km):[\d.]+\]/g, '').trim();
+  const notaSkoon = n => String(n || '').replace(/\s*\[(L|km):[\d.]+\]/g, '').replace(/\s*\[poel:kos\]/g, '').trim();
+  const uitKospoel = u => /\[poel:kos\]/.test(String(u.Nota || ''));
   const dec = (n, d) => n.toFixed(d).replace('.', ',');
   const toast = t => { const el = $('toast'); el.textContent = t; el.classList.add('show'); setTimeout(() => el.classList.remove('show'), 2200); };
   const showErr = t => { const el = $('err'); el.textContent = t; el.classList.toggle('hide', !t); };
@@ -445,21 +448,23 @@ nav button.on{color:var(--navy);font-weight:700}
     const KOSK = ['Kos'], UITK = ['Uitstappie', 'Uiteet', 'Lekkers', 'Parkeer'];
     const vanaf = inst.PoleVanaf || '';
     const pole = !!vanaf && vanaf <= einde;
-    const maakPoel = (bedrag, per, kats) => {
+    const maakPoel = (bedrag, per, hoort) => {
       const pd = dae.filter(d => d >= vanaf);
       const toel = per === 'week' ? bedrag / 7 : (per === 'tydperk' ? bedrag / Math.max(1, pd.length) : bedrag);
       const totaal = per === 'tydperk' ? bedrag : toel * pd.length;
       const spMap = new Map(pd.map(d => [d, 0]));
-      uit.forEach(u => { if (kats.includes(u.Soort) && spMap.has(u.Datum)) spMap.set(u.Datum, spMap.get(u.Datum) + num(u.Bedrag)); });
+      uit.forEach(u => { if (hoort(u) && spMap.has(u.Datum)) spMap.set(u.Datum, spMap.get(u.Datum) + num(u.Bedrag)); });
       const spent = [...spMap.values()].reduce((a, v) => a + v, 0);
       let run = 0; const ry = [];
       pd.forEach(d => { if (d <= vd) { const sp = spMap.get(d); run += (per === 'tydperk' ? 0 : toel) - sp; ry.push({d, sp, poel: per === 'tydperk' ? totaal - [...spMap.entries()].filter(e => e[0] <= d).reduce((a, e) => a + e[1], 0) : run}); } });
       const poel = per === 'tydperk' ? totaal - spent : run;
-      const voor = uit.filter(u => kats.includes(u.Soort) && u.Datum < vanaf).reduce((a, u) => a + num(u.Bedrag), 0);
+      const voor = uit.filter(u => hoort(u) && u.Datum < vanaf).reduce((a, u) => a + num(u.Bedrag), 0);
       return {per, bedrag, toel, totaal, spent, poel, oor: totaal - spent, ry, spMap, voor, dae: pd};
     };
-    const kos = pole ? maakPoel(num(inst.KosBedrag || 450), inst.KosPer || 'dag', KOSK) : null;
-    const uitp = pole ? maakPoel(num(inst.UitBedrag || 0), inst.UitPer || 'tydperk', UITK) : null;
+    const isKos = u => KOSK.includes(u.Soort) || (UITK.includes(u.Soort) && uitKospoel(u));
+    const isUit = u => UITK.includes(u.Soort) && !uitKospoel(u);
+    const kos = pole ? maakPoel(num(inst.KosBedrag || 450), inst.KosPer || 'dag', isKos) : null;
+    const uitp = pole ? maakPoel(num(inst.UitBedrag || 0), inst.UitPer || 'tydperk', isUit) : null;
     // petrol
     const petrol = uit.filter(u => u.Soort === 'Petrol');
     const pIn = petrol.reduce((a, u) => a + num(u.Bedrag), 0);
@@ -681,7 +686,7 @@ nav button.on{color:var(--navy);font-weight:700}
       '<div class="t' + (u.Soort === 'Inkomste' ? ' inc' : '') + '">' + (notaSkoon(u.Nota) ? esc(notaSkoon(u.Nota)) : esc(u.Soort === 'Km' ? 'Rit' : u.Soort)) + '</div>' +
       '<div class="muted">' + esc(u.Soort === 'Km' ? 'Rit' : u.Soort) + (POELS.includes(u.Soort) ? '' : (u.Soort === 'Km' ? '' : ' (nie teen R900)')) +
         (metDatum ? ' · ' + mooi(u.Datum) : '') + ' · ' + esc(u.Wie) + (u.Soort === 'Km' ? '' : ' · ' + (u.Rekening === 'Kontant' ? 'kontant' : esc(u.Rekening || '') + ' se rek.')) +
-        (u.WensID ? ' · ' + esc(wensNaam.get(u.WensID) || '') : '') + (tag(u.Nota, 'L') ? ' · ' + dec(tag(u.Nota, 'L'), 1) + ' L' : '') + (tag(u.Nota, 'km') ? ' · Trip ' + dec(tag(u.Nota, 'km'), 1) + ' km' : '') + '</div></div>' +
+        (u.WensID ? ' · ' + esc(wensNaam.get(u.WensID) || '') : '') + (uitKospoel(u) ? ' · uit kos-poel' : '') + (tag(u.Nota, 'L') ? ' · ' + dec(tag(u.Nota, 'L'), 1) + ' L' : '') + (tag(u.Nota, 'km') ? ' · Trip ' + dec(tag(u.Nota, 'km'), 1) + ' km' : '') + '</div></div>' +
       '<div style="display:flex;align-items:center;gap:8px;flex-shrink:0"><b' + (u.Soort === 'Inkomste' ? ' class="inc"' : '') + '>' +
         (u.Soort === 'Km' ? dec(num(u.Bedrag), 1) + ' km' : (u.Soort === 'Inkomste' ? '+' : '') + 'R ' + num(u.Bedrag).toLocaleString('en-ZA', {minimumFractionDigits: 2, maximumFractionDigits: 2})) + '</b>' +
       (u.Strokie ? '<a class="small" href="' + esc(u.Strokie) + '" target="_blank" rel="noopener" aria-label="Wys strokie" style="text-decoration:none">📎</a>'
@@ -691,7 +696,7 @@ nav button.on{color:var(--navy);font-weight:700}
     // vandag se transaksies (vir die gekose datum)
     const dagLys = sorteer(b.uit.filter(u => u.Datum === kies));
     const dagPoel = dagLys.filter(u => POELS.includes(u.Soort)).reduce((a, u) => a + num(u.Bedrag), 0);
-    const kosDag = dagLys.filter(u => u.Soort === 'Kos').reduce((a, u) => a + num(u.Bedrag), 0);
+    const kosDag = dagLys.filter(u => u.Soort === 'Kos' || (POELS.includes(u.Soort) && uitKospoel(u))).reduce((a, u) => a + num(u.Bedrag), 0);
     $('vLogKop').textContent = 'Transaksies op ' + mooi(kies) + (!dagLys.length ? '' : (b.pole && kies >= b.vanaf)
       ? ' · kos ' + R(kosDag) + ' · uitstappies ' + R(dagPoel - kosDag)
       : ' · teen R900: R ' + dagPoel.toLocaleString('en-ZA', {minimumFractionDigits: 2, maximumFractionDigits: 2}));
@@ -809,16 +814,18 @@ nav button.on{color:var(--navy);font-weight:700}
   $('eSoort').addEventListener('click', e => {
     const k = e.target.closest('button'); if (!k) return;
     soort = k.dataset.v;
+    $('ePoelW').classList.toggle('hide', !['Uitstappie', 'Uiteet', 'Lekkers', 'Parkeer'].includes(soort));
     [...$('eSoort').children].forEach(c => c.classList.toggle('on', c === k));
   });
   $('eDatum').addEventListener('change', teken);
   $('eVoeg').addEventListener('click', async () => {
     const bedrag = num($('eBedrag').value);
     if (!bedrag) { toast('Tik eers \'n bedrag in'); return; }
-    const datum = $('eDatum').value || vandag(), nota = $('eNota').value.trim(), foto = $('eFoto').files[0];
+    const datum = $('eDatum').value || vandag(), foto = $('eFoto').files[0];
+    const nota = ($('eNota').value.trim() + ((!$('ePoelW').classList.contains('hide') && $('ePoel').value === 'kos') ? ' [poel:kos]' : '')).trim();
     const ok = await voegBy({datum, soort, bedrag, nota, wensId: $('eWens').value}, $('eVoeg'), R(bedrag) + ' bygevoeg');
     if (ok) {
-      $('eBedrag').value = ''; $('eNota').value = ''; $('eWens').value = ''; $('eFoto').value = '';
+      $('eBedrag').value = ''; $('eNota').value = ''; $('eWens').value = ''; $('eFoto').value = ''; $('ePoel').value = 'uit';
       if (foto && typeof ok === 'string') await laaiOp(ok, foto, 'strokie', datum + ' ' + soort + ' R' + bedrag + (nota ? ' ' + nota : ''));
       else if (foto) showErr('Die uitgawe is gestoor, maar die strokie nie: die sigblad se skrip ondersteun nog nie foto\'s nie.');
     }
