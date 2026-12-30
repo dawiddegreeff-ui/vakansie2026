@@ -138,7 +138,7 @@ nav button.on{color:var(--navy);font-weight:700}
         <label class="f" for="eWens">Teen 'n wenslys-item? (opsioneel)</label>
         <select id="eWens"><option value="">Nee, net 'n gewone uitgawe</option></select>
         <div id="ePoelW" class="hide"><label class="f" for="ePoel">Uit watter poel?</label>
-        <select id="ePoel"><option value="uit">Uitstappie-poel</option><option value="kos">Kos-poel (bv. 'n ete in plaas van kruideniersware)</option></select></div>
+        <select id="ePoel"><option value="uit">Uitstappie-poel</option><option value="kos">Kos-poel (bv. 'n ete in plaas van kruideniersware)</option><option value="geen">Nie uit die poele nie (bv. kinders se sakgeld)</option></select></div>
         <label class="f" for="eFoto">Strokie (opsioneel): neem 'n foto of kies uit die Gallery</label>
         <input type="file" id="eFoto" accept="image/*">
         <button class="btn" id="eVoeg">Voeg by</button>
@@ -317,7 +317,7 @@ nav button.on{color:var(--navy);font-weight:700}
   <p class="muted" style="margin-top:8px">Die deel-skakel bevat die geheime skakel en kode. Stuur dit net vir julle gesin.</p>
   <button class="btn ghost" id="iTerug">Terug</button>
   <button class="btn ghost" id="iUit" style="color:var(--bad)">Meld af op hierdie foon</button>
-  <p class="muted" style="margin-top:16px;text-align:center">App-weergawe 2026-12-30f</p>
+  <p class="muted" style="margin-top:16px;text-align:center">App-weergawe 2026-12-30g</p>
 </div>
 
 <nav id="nav" class="hide">
@@ -350,8 +350,10 @@ nav button.on{color:var(--navy);font-weight:700}
   const mooi = s => { const d = parse(s); return DAE[d.getDay()] + ' ' + d.getDate() + ' ' + MAANDE[d.getMonth()]; };
   const vandag = () => iso(new Date());
   const tag = (n, k) => { const m = String(n || '').match(new RegExp('\\[' + k + ':([\\d.]+)\\]')); return m ? Number(m[1]) : 0; };
-  const notaSkoon = n => String(n || '').replace(/\s*\[(L|km):[\d.]+\]/g, '').replace(/\s*\[poel:kos\]/g, '').replace(/\s*\[na:\w+\]/g, '').trim();
+  const notaSkoon = n => String(n || '').replace(/\s*\[(L|km):[\d.]+\]/g, '').replace(/\s*\[poel:\w+\]/g, '').replace(/\s*\[na:\w+\]/g, '').trim();
   const uitKospoel = u => /\[poel:kos\]/.test(String(u.Nota || ''));
+  // [poel:geen]: apart betaal (bv. kinders se sakgeld), tel nie teen die vakansiepoele nie.
+  const geenPoel = u => /\[poel:geen\]/.test(String(u.Nota || ''));
   const dec = (n, d) => n.toFixed(d).replace('.', ',');
   const toast = t => { const el = $('toast'); el.textContent = t; el.classList.add('show'); setTimeout(() => el.classList.remove('show'), 2200); };
   const showErr = t => { const el = $('err'); el.textContent = t; el.classList.toggle('hide', !t); };
@@ -522,8 +524,8 @@ nav button.on{color:var(--navy);font-weight:700}
       const voor = uit.filter(u => hoort(u) && u.Datum < vanaf).reduce((a, u) => a + num(u.Bedrag), 0);
       return {per, bedrag, toel, totaal, spent, poel, oor: totaal - spent, ry, spMap, voor, dae: pd, ekstra: ekstra || 0};
     };
-    const isKos = u => KOSK.includes(u.Soort) || (UITK.includes(u.Soort) && uitKospoel(u));
-    const isUit = u => UITK.includes(u.Soort) && !uitKospoel(u);
+    const isKos = u => !geenPoel(u) && (KOSK.includes(u.Soort) || (UITK.includes(u.Soort) && uitKospoel(u)));
+    const isUit = u => !geenPoel(u) && UITK.includes(u.Soort) && !uitKospoel(u);
     const kos = pole ? maakPoel(num(inst.KosBedrag || 450), inst.KosPer || 'dag', isKos, ekstraKos) : null;
     const uitp = pole ? maakPoel(num(inst.UitBedrag || 0), inst.UitPer || 'tydperk', isUit, ekstraUit) : null;
     // petrol
@@ -540,7 +542,7 @@ nav button.on{color:var(--navy);font-weight:700}
     // wenslys
     const wens = (data.wenslys || []).filter(w => w.Doen === 'Ja').map(w => {
       const lys = uit.filter(u => u.WensID === w.ID);
-      return {id: w.ID, item: w.Item, soort: w.Soort, begroot: num(w.Begroot), gebruik: lys.reduce((a, u) => a + num(u.Bedrag), 0), aantal: lys.length, gedoen: w.Gedoen === 'Ja'};
+      return {id: w.ID, item: w.Item, soort: w.Soort, begroot: num(w.Begroot), gebruik: lys.filter(u => !geenPoel(u)).reduce((a, u) => a + num(u.Bedrag), 0), aantal: lys.length, gedoen: w.Gedoen === 'Ja'};
     });
     const begin_ = wens.filter(w => w.aantal > 0 || w.gedoen);
     const uWerklik = begin_.reduce((a, w) => a + w.gebruik, 0);
@@ -753,7 +755,7 @@ nav button.on{color:var(--navy);font-weight:700}
       '<div class="t' + (u.Soort === 'Inkomste' ? ' inc' : '') + '">' + (notaSkoon(u.Nota) ? esc(notaSkoon(u.Nota)) : esc(u.Soort === 'Km' ? 'Rit' : u.Soort)) + '</div>' +
       '<div class="muted">' + esc(u.Soort === 'Km' ? 'Rit' : u.Soort) + (POELS.includes(u.Soort) ? '' : (u.Soort === 'Km' ? '' : ' (nie teen R900)')) +
         (metDatum ? ' · ' + mooi(u.Datum) : '') + ' · ' + esc(u.Wie) + (u.Soort === 'Km' ? '' : ' · ' + (u.Rekening === 'Kontant' ? 'kontant' : esc(u.Rekening || '') + ' se rek.')) +
-        (u.WensID ? ' · ' + esc(wensNaam.get(u.WensID) || '') : '') + (uitKospoel(u) ? ' · uit kos-poel' : '') + (tag(u.Nota, 'L') ? ' · ' + dec(tag(u.Nota, 'L'), 1) + ' L' : '') + (tag(u.Nota, 'km') ? ' · Trip ' + dec(tag(u.Nota, 'km'), 1) + ' km' : '') + '</div></div>' +
+        (u.WensID ? ' · ' + esc(wensNaam.get(u.WensID) || '') : '') + (uitKospoel(u) ? ' · uit kos-poel' : '') + (geenPoel(u) ? ' · apart, nie uit die poele nie' : '') + (tag(u.Nota, 'L') ? ' · ' + dec(tag(u.Nota, 'L'), 1) + ' L' : '') + (tag(u.Nota, 'km') ? ' · Trip ' + dec(tag(u.Nota, 'km'), 1) + ' km' : '') + '</div></div>' +
       '<div style="display:flex;align-items:center;gap:8px;flex-shrink:0"><b' + (u.Soort === 'Inkomste' ? ' class="inc"' : '') + '>' +
         (u.Soort === 'Km' ? dec(num(u.Bedrag), 1) + ' km' : (u.Soort === 'Inkomste' ? '+' : '') + 'R ' + num(u.Bedrag).toLocaleString('en-ZA', {minimumFractionDigits: 2, maximumFractionDigits: 2})) + '</b>' +
       (u.Strokie ? '<a class="small" href="' + esc(u.Strokie) + '" target="_blank" rel="noopener" aria-label="Wys strokie" style="text-decoration:none">📎</a>'
@@ -762,8 +764,8 @@ nav button.on{color:var(--navy);font-weight:700}
     const sorteer = a => a.slice().sort((x, y) => (y.Datum + y.Tyd).localeCompare(x.Datum + x.Tyd));
     // vandag se transaksies (vir die gekose datum)
     const dagLys = sorteer(b.uit.filter(u => u.Datum === kies));
-    const dagPoel = dagLys.filter(u => POELS.includes(u.Soort)).reduce((a, u) => a + num(u.Bedrag), 0);
-    const kosDag = dagLys.filter(u => u.Soort === 'Kos' || (POELS.includes(u.Soort) && uitKospoel(u))).reduce((a, u) => a + num(u.Bedrag), 0);
+    const dagPoel = dagLys.filter(u => POELS.includes(u.Soort) && !geenPoel(u)).reduce((a, u) => a + num(u.Bedrag), 0);
+    const kosDag = dagLys.filter(u => !geenPoel(u) && (u.Soort === 'Kos' || (POELS.includes(u.Soort) && uitKospoel(u)))).reduce((a, u) => a + num(u.Bedrag), 0);
     $('vLogKop').textContent = 'Transaksies op ' + mooi(kies) + (!dagLys.length ? '' : (b.pole && kies >= b.vanaf)
       ? ' · kos ' + R(kosDag) + ' · uitstappies ' + R(dagPoel - kosDag)
       : ' · teen R900: R ' + dagPoel.toLocaleString('en-ZA', {minimumFractionDigits: 2, maximumFractionDigits: 2}));
@@ -772,7 +774,7 @@ nav button.on{color:var(--navy);font-weight:700}
     const datums = [...new Set(b.uit.map(u => u.Datum))].sort().reverse();
     $('lAlles').innerHTML = datums.length ? datums.map(d => {
       const lys = sorteer(b.uit.filter(u => u.Datum === d));
-      const sp = lys.filter(u => POELS.includes(u.Soort)).reduce((a, u) => a + num(u.Bedrag), 0);
+      const sp = lys.filter(u => POELS.includes(u.Soort) && !geenPoel(u)).reduce((a, u) => a + num(u.Bedrag), 0);
       const binne = b.perDag.has(d);
       return '<div style="margin:14px 0 4px;padding-bottom:6px;border-bottom:2px solid var(--navy);display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap">' +
         '<b style="color:var(--navy)">' + mooi(d) + '</b><span class="muted">teen R900: <b>R ' + sp.toLocaleString('en-ZA', {minimumFractionDigits: 2, maximumFractionDigits: 2}) + '</b>' +
@@ -898,7 +900,7 @@ nav button.on{color:var(--navy);font-weight:700}
     const bedrag = num($('eBedrag').value);
     if (!bedrag) { toast('Tik eers \'n bedrag in'); return; }
     const datum = $('eDatum').value || vandag(), foto = $('eFoto').files[0];
-    const nota = ($('eNota').value.trim() + ((!$('ePoelW').classList.contains('hide') && $('ePoel').value === 'kos') ? ' [poel:kos]' : '')).trim();
+    const nota = ($('eNota').value.trim() + ((!$('ePoelW').classList.contains('hide') && $('ePoel').value !== 'uit') ? ' [poel:' + $('ePoel').value + ']' : '')).trim();
     const ok = await voegBy({datum, soort, bedrag, nota, wensId: $('eWens').value}, $('eVoeg'), R(bedrag) + ' bygevoeg');
     if (ok) {
       $('eBedrag').value = ''; $('eNota').value = ''; $('eWens').value = ''; $('eFoto').value = ''; $('ePoel').value = 'uit';
