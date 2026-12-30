@@ -84,9 +84,10 @@ nav button.on{color:var(--navy);font-weight:700}
 <div id="app" class="hide">
   <header>
     <div class="top"><span id="hWie"></span><button id="hInst" aria-label="Instellings">Instellings</button></div>
-    <div class="lbl">Poel tot vandag</div>
+    <div class="lbl" id="hLbl">Poel tot vandag</div>
     <div class="pool" id="hPool">R 0</div>
     <div class="sub" id="hSub"></div>
+    <div class="sub hide" id="hUit" style="margin-top:8px;font-weight:700"></div>
   </header>
   <div class="wrap">
     <div id="err" class="err hide"></div>
@@ -94,14 +95,14 @@ nav button.on{color:var(--navy);font-weight:700}
     <!-- Vandag -->
     <section id="tVandag">
       <div class="card">
-        <div style="font-weight:700;color:var(--navy)">Hoe die poel groei</div>
+        <div style="font-weight:700;color:var(--navy)" id="cKop">Hoe die poel groei</div>
         <svg id="chart" width="100%" viewBox="0 0 500 190" role="img" aria-label="Die poel dag vir dag"></svg>
         <div class="muted">Bo die stippellyn is julle voor; onder die lyn is julle agter.</div>
       </div>
       <div class="card">
         <div class="row">
           <div class="stat"><div class="k" id="vDagLbl">Spandeer vandag</div><div class="v" id="vDag">R 0</div></div>
-          <div class="stat"><div class="k">Oor vir die dag</div><div class="v" id="vOor">R 0</div></div>
+          <div class="stat"><div class="k" id="vOorLbl">Oor vir die dag</div><div class="v" id="vOor">R 0</div></div>
         </div>
       </div>
       <div class="card">
@@ -133,6 +134,14 @@ nav button.on{color:var(--navy);font-weight:700}
 
     <!-- Uitstappies -->
     <section id="tUit" class="hide">
+      <div class="card acc hide" id="uPoelKaart">
+        <div class="row">
+          <div class="stat"><div class="k">Uitstappie-poel oor</div><div class="v big" id="uPoelOor" style="font-weight:800">R 0</div></div>
+          <div class="stat"><div class="k" id="uPoelSubK">Begroot sedert</div><div class="v" id="uPoelTot">R 0</div></div>
+        </div>
+        <div class="muted" style="margin-top:6px">Uitstappies, uiteet, lekkers en parkeer kom alles uit hierdie poel. Kos het sy eie poel.</div>
+        <div id="uPas" style="margin-top:10px"></div>
+      </div>
       <div class="card">
         <div class="row">
           <div class="stat"><div class="k">Werklik spandeer</div><div class="v" id="uWerklik">R 0</div></div>
@@ -208,6 +217,24 @@ nav button.on{color:var(--navy);font-weight:700}
 
     <!-- Saldo -->
     <section id="tSaldo" class="hide">
+      <div class="card acc">
+        <div style="font-weight:700;color:var(--navy)">Begroting: kos en uitstappies</div>
+        <p class="muted" style="margin-top:4px">Speel gerus met die bedrae: die voorskou verander dadelik, maar niks word gestoor voordat jy <b>Stoor begroting</b> druk nie.</p>
+        <label class="f" for="bVanaf">Begin die poele op</label>
+        <input type="date" id="bVanaf">
+        <label class="f" for="bKos">Kos (R)</label>
+        <div class="row"><input type="number" id="bKos" inputmode="decimal" step="any" style="flex:1 1 120px">
+          <select id="bKosPer" style="flex:1 1 120px"><option value="dag">per dag</option><option value="week">per week</option><option value="tydperk">vir die hele tydperk</option></select></div>
+        <label class="f" for="bUit">Uitstappies, uiteet, lekkers en parkeer (R)</label>
+        <div class="row"><input type="number" id="bUit" inputmode="decimal" step="any" style="flex:1 1 120px">
+          <select id="bUitPer" style="flex:1 1 120px"><option value="tydperk">vir die hele tydperk</option><option value="week">per week</option><option value="dag">per dag</option></select></div>
+        <div id="bVoorskou" class="muted" style="margin-top:12px"></div>
+        <button class="btn" id="bStoor">Stoor begroting</button>
+      </div>
+      <div class="card">
+        <div style="font-weight:700;color:var(--navy)">Laaste recon</div>
+        <div id="rRecon" class="muted" style="margin-top:6px;white-space:pre-line">Nog geen recon nie. Die recon loop elke aand om 22:00.</div>
+      </div>
       <div class="card">
         <div class="k muted">Groot balans (rekeninge en kontant)</div>
         <div class="v big" id="sTotaal" style="font-weight:800;color:var(--navy)">R 0</div>
@@ -266,7 +293,7 @@ nav button.on{color:var(--navy);font-weight:700}
   <p class="muted" style="margin-top:8px">Die deel-skakel bevat die geheime skakel en kode. Stuur dit net vir julle gesin.</p>
   <button class="btn ghost" id="iTerug">Terug</button>
   <button class="btn ghost" id="iUit" style="color:var(--bad)">Meld af op hierdie foon</button>
-  <p class="muted" style="margin-top:16px;text-align:center">App-weergawe 2026-12-29a</p>
+  <p class="muted" style="margin-top:16px;text-align:center">App-weergawe 2026-12-30a</p>
 </div>
 
 <nav id="nav" class="hide">
@@ -386,8 +413,8 @@ nav button.on{color:var(--navy);font-weight:700}
   }
 
   // ---------- berekeninge ----------
-  function bereken() {
-    const inst = data.instellings || {};
+  function bereken(ov) {
+    const inst = Object.assign({}, data.instellings || {}, ov || {});
     const limiet = num(inst.Limiet || 900);
     const begin = inst.Begin || '2026-12-19', einde = inst.Einde || '2027-01-08';
     const dae = [];
@@ -404,6 +431,25 @@ nav button.on{color:var(--navy);font-weight:700}
       const sp = perDag.get(d);
       if (d <= vd) { if (nulDae.has(d)) loop = 0; loop += limiet - sp; rye.push({d, sp, oor: limiet - sp, poel: loop}); }
     });
+    // aparte poele (kos en uitstappies), vanaf PoleVanaf
+    const KOSK = ['Kos'], UITK = ['Uitstappie', 'Uiteet', 'Lekkers', 'Parkeer'];
+    const vanaf = inst.PoleVanaf || '';
+    const pole = !!vanaf && vanaf <= einde;
+    const maakPoel = (bedrag, per, kats) => {
+      const pd = dae.filter(d => d >= vanaf);
+      const toel = per === 'week' ? bedrag / 7 : (per === 'tydperk' ? bedrag / Math.max(1, pd.length) : bedrag);
+      const totaal = per === 'tydperk' ? bedrag : toel * pd.length;
+      const spMap = new Map(pd.map(d => [d, 0]));
+      uit.forEach(u => { if (kats.includes(u.Soort) && spMap.has(u.Datum)) spMap.set(u.Datum, spMap.get(u.Datum) + num(u.Bedrag)); });
+      const spent = [...spMap.values()].reduce((a, v) => a + v, 0);
+      let run = 0; const ry = [];
+      pd.forEach(d => { if (d <= vd) { const sp = spMap.get(d); run += (per === 'tydperk' ? 0 : toel) - sp; ry.push({d, sp, poel: per === 'tydperk' ? totaal - [...spMap.entries()].filter(e => e[0] <= d).reduce((a, e) => a + e[1], 0) : run}); } });
+      const poel = per === 'tydperk' ? totaal - spent : run;
+      const voor = uit.filter(u => kats.includes(u.Soort) && u.Datum < vanaf).reduce((a, u) => a + num(u.Bedrag), 0);
+      return {per, bedrag, toel, totaal, spent, poel, oor: totaal - spent, ry, spMap, voor, dae: pd};
+    };
+    const kos = pole ? maakPoel(num(inst.KosBedrag || 450), inst.KosPer || 'dag', KOSK) : null;
+    const uitp = pole ? maakPoel(num(inst.UitBedrag || 0), inst.UitPer || 'tydperk', UITK) : null;
     // petrol
     const petrol = uit.filter(u => u.Soort === 'Petrol');
     const pIn = petrol.reduce((a, u) => a + num(u.Bedrag), 0);
@@ -443,8 +489,8 @@ nav button.on{color:var(--navy);font-weight:700}
     const som = f => uit.filter(f).reduce((a, u) => a + num(u.Bedrag), 0);
     const begr = new Map((data.begroting || []).map(r => [r.Kategorie, num(r.Begroot)]));
     const kats = [
-      {k: 'Kos', b: begr.get('Kos') || 0, w: som(u => u.Soort === 'Kos')},
-      {k: 'Uitstappies, uiteet, lekkers en parkeer', b: begr.get('Uitstappies en uiteet') || 0, w: som(u => ['Uitstappie', 'Uiteet', 'Lekkers', 'Parkeer'].includes(u.Soort))},
+      {k: 'Kos', b: pole ? kos.voor + kos.totaal : (begr.get('Kos') || 0), w: som(u => u.Soort === 'Kos')},
+      {k: 'Uitstappies, uiteet, lekkers en parkeer', b: pole ? uitp.voor + uitp.totaal : (begr.get('Uitstappies en uiteet') || 0), w: som(u => ['Uitstappie', 'Uiteet', 'Lekkers', 'Parkeer'].includes(u.Soort))},
       {k: 'Petrol', b: begr.get('Petrol') || 0, w: som(u => u.Soort === 'Petrol')},
       {k: 'Blyplek', b: begr.get('Blyplek') || 0, w: som(u => u.Soort === 'Blyplek')},
       {k: 'Huishoudelik', b: begr.get('Huishoudelik') || 0, w: som(u => u.Soort === 'Huishoudelik')},
@@ -478,7 +524,7 @@ nav button.on{color:var(--navy);font-weight:700}
     const kptBegroot = (data.ritte || []).filter(r => /Kaapstad|stad/i.test(r.Rit)).reduce((a, r) => a + num(r.Begroot), 0);
     const kmKptB = Math.round(kptBegroot / randPerKm);
     return {kmplW, prysW, nTrip: metTrip.length, kmLys, kmTot, kmKpt, kmKptB, randPerKm, kmpl, prys, limiet, dae, vd, rye, poel: loop, perDag, petrol, pIn, ritte, pBegroot, pTot, wens, uWerklik, uDiff, uit,
-            reks, totaal, verwagIn, kats, nieIngetik, plan, verwag, buffer, janDae, perDagJan, sDae, sRye, einde};
+            reks, totaal, verwagIn, kats, nieIngetik, plan, verwag, buffer, janDae, perDagJan, sDae, sRye, einde, pole, vanaf, kos, uitp, inst};
   }
 
   // ---------- teken ----------
@@ -509,17 +555,49 @@ nav button.on{color:var(--navy);font-weight:700}
     $('sUitleg').textContent = '"Verwag" neem die huidige balans, tel salarisse by wat nog moet inkom, en trek af wat nog in elke kategorie se begroting oorbly. Waar julle oor die begroting is, val dit dadelik. ' + (b.verwag >= b.plan ? 'Julle is op koers of beter.' : 'Julle is ' + R(b.plan - b.verwag) + ' agter op die plan.');
     saldoGrafiek(b);
     $('hWie').textContent = 'Hallo ' + cfg.wie;
-    $('hPool').textContent = R(b.poel);
-    $('hSub').textContent = b.poel >= 0 ? 'Julle is voor. Dit is geld vir iets ekstra. Elke dag gee ' + R(b.limiet) + '.'
-                                         : 'Julle is agter. Spandeer die volgende paar dae minder.';
-    // vandag
     const kies = $('eDatum').value || b.vd;
-    const sp = b.perDag.has(kies) ? b.perDag.get(kies) : 0;
-    $('vDagLbl').textContent = 'Spandeer op ' + mooi(kies);
-    $('vDag').textContent = R(sp);
-    $('vOor').textContent = R(b.limiet - sp);
-    $('vOor').className = 'v ' + (b.limiet - sp >= 0 ? 'good' : 'bad');
-    grafiek(b);
+    if (b.pole && b.vd >= b.vanaf) {
+      const k = b.kos, perT = {dag: 'per dag', week: 'per week', tydperk: 'vir die hele tydperk'};
+      $('hLbl').textContent = k.per === 'tydperk' ? 'Kosgeld oor' : 'Kos-poel tot vandag';
+      $('hPool').textContent = R(k.poel);
+      $('hSub').textContent = (k.poel >= 0 ? 'Kos is op koers. ' : 'Kos is agter. ') + 'Kosbegroting: ' + R(k.bedrag) + ' ' + perT[k.per] + '.';
+      $('hUit').classList.remove('hide');
+      $('hUit').textContent = 'Uitstappie-poel oor: ' + R(b.uitp.oor) + ' van ' + R(b.uitp.totaal);
+      const ksp = k.spMap.has(kies) ? k.spMap.get(kies) : 0;
+      $('vDagLbl').textContent = 'Kos op ' + mooi(kies);
+      $('vDag').textContent = R(ksp);
+      $('vOorLbl').textContent = 'Oor vir kos daardie dag';
+      $('vOor').textContent = R(k.toel - ksp);
+      $('vOor').className = 'v ' + (k.toel - ksp >= 0 ? 'good' : 'bad');
+      $('cKop').textContent = k.per === 'tydperk' ? 'Kosgeld oor, dag vir dag' : 'Hoe die kos-poel groei';
+      grafiek({dae: k.dae, rye: k.ry, poel: k.poel, limiet: k.toel});
+    } else {
+      $('hLbl').textContent = 'Poel tot vandag';
+      $('hUit').classList.add('hide');
+      $('hPool').textContent = R(b.poel);
+      $('hSub').textContent = b.poel >= 0 ? 'Julle is voor. Dit is geld vir iets ekstra. Elke dag gee ' + R(b.limiet) + '.'
+                                           : 'Julle is agter. Spandeer die volgende paar dae minder.';
+      const sp = b.perDag.has(kies) ? b.perDag.get(kies) : 0;
+      $('vDagLbl').textContent = 'Spandeer op ' + mooi(kies);
+      $('vDag').textContent = R(sp);
+      $('vOorLbl').textContent = 'Oor vir die dag';
+      $('vOor').textContent = R(b.limiet - sp);
+      $('vOor').className = 'v ' + (b.limiet - sp >= 0 ? 'good' : 'bad');
+      $('cKop').textContent = 'Hoe die poel groei';
+      grafiek(b);
+    }
+    // uitstappie-poel kaart
+    if (b.pole) {
+      $('uPoelKaart').classList.remove('hide');
+      $('uPoelOor').textContent = R(b.uitp.oor);
+      $('uPoelOor').className = 'v big ' + (b.uitp.oor >= 0 ? 'good' : 'bad');
+      $('uPoelSubK').textContent = 'Begroot sedert ' + mooi(b.vanaf);
+      $('uPoelTot').textContent = R(b.uitp.totaal) + ' · spandeer ' + R(b.uitp.spent);
+      $('uPas').innerHTML = pasLys(b);
+    } else $('uPoelKaart').classList.add('hide');
+    begrotingVoorskou();
+    const ri = b.inst || {};
+    $('rRecon').textContent = ri.LaasteRecon ? ri.LaasteRecon + (ri.ReconVerslag ? '\n' + ri.ReconVerslag : '') : 'Nog geen recon nie. Die recon loop elke aand om 22:00.';
     // uitstappies
     $('uWerklik').textContent = R(b.uWerklik);
     $('uDiffLbl').textContent = b.uDiff >= 0 ? 'Minder as begroot' : 'Meer as begroot (oorspandeer)';
@@ -596,7 +674,10 @@ nav button.on{color:var(--navy);font-weight:700}
     // vandag se transaksies (vir die gekose datum)
     const dagLys = sorteer(b.uit.filter(u => u.Datum === kies));
     const dagPoel = dagLys.filter(u => POELS.includes(u.Soort)).reduce((a, u) => a + num(u.Bedrag), 0);
-    $('vLogKop').textContent = 'Transaksies op ' + mooi(kies) + (dagLys.length ? ' · teen R900: R ' + dagPoel.toLocaleString('en-ZA', {minimumFractionDigits: 2, maximumFractionDigits: 2}) : '');
+    const kosDag = dagLys.filter(u => u.Soort === 'Kos').reduce((a, u) => a + num(u.Bedrag), 0);
+    $('vLogKop').textContent = 'Transaksies op ' + mooi(kies) + (!dagLys.length ? '' : (b.pole && kies >= b.vanaf)
+      ? ' · kos ' + R(kosDag) + ' · uitstappies ' + R(dagPoel - kosDag)
+      : ' · teen R900: R ' + dagPoel.toLocaleString('en-ZA', {minimumFractionDigits: 2, maximumFractionDigits: 2}));
     $('vLog').innerHTML = dagLys.length ? dagLys.map(u => inskrywing(u, false)).join('') : '<p class="muted" style="margin-top:8px">Nog niks vir hierdie dag nie.</p>';
     // alle inskrywings, per dag gegroepeer
     const datums = [...new Set(b.uit.map(u => u.Datum))].sort().reverse();
@@ -638,6 +719,48 @@ nav button.on{color:var(--navy);font-weight:700}
     $('sChart').innerHTML = s;
     $('sChartSub').textContent = 'Die balans aan die einde van elke dag, tot by betaaldag. Die lyn "Huis" is 8 Januarie.';
   }
+
+  function pasLys(b) {
+    const oop = b.wens.filter(w => !w.gedoen && w.aantal === 0 && w.begroot > 0);
+    if (!oop.length) return '<div class="muted">Geen oop wenslys-items nie.</div>';
+    const som = oop.reduce((a, w) => a + w.begroot, 0);
+    return '<table>' + oop.map(w => '<tr><td>' + esc(w.item) + '</td><td class="r">' + R(w.begroot) + '</td><td class="r ' + (w.begroot <= b.uitp.oor ? 'good">✓' : 'bad">✗') + '</td></tr>').join('') +
+      '<tr><td><b>Alles saam</b></td><td class="r"><b>' + R(som) + '</b></td><td class="r ' + (som <= b.uitp.oor ? 'good">✓' : 'bad">✗') + '</td></tr></table>' +
+      '<div class="muted" style="margin-top:6px">✓ beteken die item pas in wat nou oor is in die uitstappie-poel. Kies self watter een voorrang kry.</div>';
+  }
+  let begrInvul = false;
+  function vulBegroting() {
+    const i = data.instellings || {};
+    $('bVanaf').value = i.PoleVanaf || vandag();
+    $('bKos').value = i.KosBedrag || 450; $('bKosPer').value = i.KosPer || 'dag';
+    $('bUit').value = i.UitBedrag || 0; $('bUitPer').value = i.UitPer || 'tydperk';
+    begrInvul = true;
+  }
+  function begrotingOv() {
+    return {PoleVanaf: $('bVanaf').value || vandag(), KosBedrag: String(num($('bKos').value)), KosPer: $('bKosPer').value,
+            UitBedrag: String(num($('bUit').value)), UitPer: $('bUitPer').value};
+  }
+  function begrotingVoorskou() {
+    if (!data) return;
+    if (!begrInvul) vulBegroting();
+    const nou = bereken(), b = bereken(begrotingOv());
+    const k = b.kos, u = b.uitp;
+    if (!k) { $('bVoorskou').textContent = ''; return; }
+    const gestoor = JSON.stringify(begrotingOv()) === JSON.stringify({PoleVanaf: (data.instellings || {}).PoleVanaf || '', KosBedrag: String(num((data.instellings || {}).KosBedrag)), KosPer: (data.instellings || {}).KosPer || 'dag', UitBedrag: String(num((data.instellings || {}).UitBedrag)), UitPer: (data.instellings || {}).UitPer || 'tydperk'});
+    $('bVoorskou').innerHTML =
+      '<div>Kos: <b>' + R(k.totaal) + '</b> vir ' + k.dae.length + ' dae (' + R(k.toel) + ' per dag) · spandeer ' + R(k.spent) + ' · oor <b class="' + (k.oor >= 0 ? 'good' : 'bad') + '">' + R(k.oor) + '</b></div>' +
+      '<div style="margin-top:4px">Uitstappies: <b>' + R(u.totaal) + '</b> · spandeer ' + R(u.spent) + ' · oor <b class="' + (u.oor >= 0 ? 'good' : 'bad') + '">' + R(u.oor) + '</b></div>' +
+      '<div style="margin-top:4px">Verwag oor op ' + mooi(b.einde) + ': <b class="' + (b.verwag >= nou.verwag ? 'good' : 'bad') + '">' + R(b.verwag) + '</b>' + (gestoor ? '' : ' (nou ' + R(nou.verwag) + ')') + '</div>' +
+      '<div style="margin-top:8px">' + pasLys(b) + '</div>' + (gestoor ? '' : '<div style="margin-top:6px;color:var(--bad)">Nog nie gestoor nie.</div>');
+  }
+  ['bVanaf', 'bKos', 'bKosPer', 'bUit', 'bUitPer'].forEach(id => $(id).addEventListener('input', begrotingVoorskou));
+  $('bStoor').addEventListener('click', async () => {
+    const ov = begrotingOv();
+    $('bStoor').disabled = true;
+    try { await stuur({aksie: 'stel', waardes: ov}); begrInvul = false; toast('Begroting gestoor'); }
+    catch (e) { showErr('Begroting nie gestoor nie: ' + e.message); }
+    finally { $('bStoor').disabled = false; }
+  });
 
   function grafiek(b) {
     const W = 500, H = 190, pl = 8, pr = 90, y0 = 26, y1 = H - 26;
