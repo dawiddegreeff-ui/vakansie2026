@@ -317,7 +317,7 @@ nav button.on{color:var(--navy);font-weight:700}
   <p class="muted" style="margin-top:8px">Die deel-skakel bevat die geheime skakel en kode. Stuur dit net vir julle gesin.</p>
   <button class="btn ghost" id="iTerug">Terug</button>
   <button class="btn ghost" id="iUit" style="color:var(--bad)">Meld af op hierdie foon</button>
-  <p class="muted" style="margin-top:16px;text-align:center">App-weergawe 2026-12-31a</p>
+  <p class="muted" style="margin-top:16px;text-align:center">App-weergawe 2026-12-31b</p>
 </div>
 
 <nav id="nav" class="hide">
@@ -747,8 +747,21 @@ nav button.on{color:var(--navy);font-weight:700}
       kl.map(u => '<tr><td>' + mooi(u.Datum) + '</td><td>' + esc(u.Nota) + '</td><td class="r">' + km1(num(u.Bedrag)) + '</td></tr>').join('') + '</table>'
       : '<p class="muted">Nog geen ritte gelog nie.</p>';
     // lys
-    $('lDae').innerHTML = '<tr><th>Dag</th><th class="r">Spandeer</th><th class="r">Oor</th><th class="r">Poel</th></tr>' +
-      b.rye.slice().reverse().map(r => '<tr><td>' + mooi(r.d) + '</td><td class="r">' + R(r.sp) + '</td><td class="r ' + (r.oor >= 0 ? 'good' : 'bad') + '">' + R(r.oor) + '</td><td class="r"><b>' + R(r.poel) + '</b></td></tr>').join('');
+    const ouRy = r => '<tr><td>' + mooi(r.d) + '</td><td class="r">' + R(r.sp) + '</td><td class="r ' + (r.oor >= 0 ? 'good' : 'bad') + '">' + R(r.oor) + '</td><td class="r"><b>' + R(r.poel) + '</b></td></tr>';
+    if (b.pole) {
+      // vanaf PoleVanaf: kos en uitstappies apart, met wat in elke poel oorbly aan die einde van die dag
+      const uMap = new Map(b.uitp.ry.map(r => [r.d, r]));
+      const nuwe = b.kos.ry.slice().reverse().map(k => { const u = uMap.get(k.d) || {sp: 0, poel: b.uitp.poel};
+        return '<tr><td style="white-space:nowrap">' + (x => x.getDate() + ' ' + MAANDE[x.getMonth()])(parse(k.d)) + '</td><td class="r">' + R(k.sp) + '</td><td class="r ' + (k.poel >= 0 ? 'good' : 'bad') + '">' + R(k.poel) + '</td>' +
+          '<td class="r">' + R(u.sp) + '</td><td class="r ' + (u.poel >= 0 ? 'good' : 'bad') + '">' + R(u.poel) + '</td></tr>'; }).join('');
+      const ou = b.rye.filter(r => r.d < b.vanaf).reverse();
+      $('lDae').innerHTML = '<tr><th>Dag</th><th class="r">Kos</th><th class="r">Kos oor</th><th class="r">Uitst.</th><th class="r">Uitst. oor</th></tr>' + nuwe +
+        (ou.length ? '<tr><td colspan="5" class="muted" style="padding-top:14px">Voor ' + mooi(b.vanaf) + ': die ou R900 per dag (kos en uitstappies saam)</td></tr>' +
+          '<tr><th>Dag</th><th class="r">Spandeer</th><th class="r">Oor</th><th class="r" colspan="2">Poel</th></tr>' +
+          ou.map(r => ouRy(r).replace('<td class="r"><b>', '<td class="r" colspan="2"><b>')).join('') : '');
+    } else {
+      $('lDae').innerHTML = '<tr><th>Dag</th><th class="r">Spandeer</th><th class="r">Oor</th><th class="r">Poel</th></tr>' + b.rye.slice().reverse().map(ouRy).join('');
+    }
     const wensNaam = new Map((data.wenslys || []).map(w => [w.ID, w.Item]));
     const POELS = ['Kos', 'Uitstappie', 'Uiteet', 'Lekkers', 'Parkeer'];
     const inskrywing = (u, metDatum) => '<div class="item"><div class="h"><div style="min-width:0">' +
