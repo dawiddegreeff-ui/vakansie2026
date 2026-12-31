@@ -189,19 +189,24 @@ header .top #hModus{background:rgba(255,255,255,.28);font-weight:700}
       <div class="vakAlleen">
       <div class="card">
         <div class="row">
-          <div class="stat"><div class="k">Ingegooi</div><div class="v" id="pIn">R 0</div></div>
-          <div class="stat"><div class="k">Oor in die begroting</div><div class="v" id="pOor">R 0</div></div>
+          <div class="stat"><div class="k">Begroot vir die hele reis</div><div class="v" id="pBeg">R 0</div></div>
+          <div class="stat"><div class="k">Reeds ingegooi</div><div class="v" id="pIn">R 0</div></div>
         </div>
-        <div class="row" style="margin-top:10px">
-          <div class="stat"><div class="k">Begroot tot vandag</div><div class="v" id="pTot">R 0</div></div>
-          <div class="stat"><div class="k" id="pVoorLbl">Voor op petrol</div><div class="v" id="pVoor">R 0</div></div>
+        <div class="bar" id="pBar"><div style="width:0"></div></div>
+        <div class="row" style="margin-top:12px">
+          <div class="stat"><div class="k">Petrol nou in die tenk (skatting)</div><div class="v" id="pTenk">R 0</div><div class="muted" id="pTenkL" style="font-size:13px"></div></div>
+          <div class="stat"><div class="k">Nog nodig vir die res van die reis</div><div class="v" id="pNodig">R 0</div></div>
         </div>
-        <div class="bar" id="pBar"><div style="width:0"></div><span class="tick" style="left:0"></span></div>
+        <div style="margin-top:14px;padding:12px;border-radius:12px;background:#F4EFE6">
+          <div class="k muted" id="pUitkomLbl">Verwag aan die einde van die reis</div>
+          <div class="v" id="pUitkom" style="font-size:26px;font-weight:800">R 0</div>
+          <div class="muted" id="pSom" style="margin-top:4px"></div>
+        </div>
         <div class="row" style="margin-top:12px">
           <div class="stat"><div class="k">Werklike km per liter</div><div class="v" id="pKmpl">–</div></div>
           <div class="stat"><div class="k">Werklike prys per liter</div><div class="v" id="pPrys">–</div></div>
         </div>
-        <p class="muted" style="margin-top:8px">Die balk is wat julle ingegooi het; die streep is wat teen vandag begroot is volgens die rit-datums. Net ná 'n volmaak is julle gewoonlik agter, want die tenk is vol vir die volgende ritte.</p>
+        <p class="muted" style="margin-top:8px">Die balk wys hoeveel van die petrolbegroting al gebruik is. "Nog nodig" is wat die ritte wat nog voorlê volgens die begroting kos. Petrol wat reeds in die tenk is, tel as geld wat julle nog het.</p>
       </div>
       <div class="card"><table id="pRitte"></table></div>
       <h2>Volgemaak</h2>
@@ -402,7 +407,7 @@ header .top #hModus{background:rgba(255,255,255,.28);font-weight:700}
   <p class="muted" style="margin-top:8px">Die deel-skakel bevat die geheime skakel en kode. Stuur dit net vir julle gesin.</p>
   <button class="btn ghost" id="iTerug">Terug</button>
   <button class="btn ghost" id="iUit" style="color:var(--bad)">Meld af op hierdie foon</button>
-  <p class="muted" style="margin-top:16px;text-align:center">App-weergawe 2026-12-31d</p>
+  <p class="muted" style="margin-top:16px;text-align:center">App-weergawe 2026-12-31e</p>
 </div>
 
 <nav id="nav" class="hide">
@@ -643,6 +648,7 @@ header .top #hModus{background:rgba(255,255,255,.28);font-weight:700}
     });
     const pBegroot = ritte.reduce((a, r) => a + r.begroot, 0) + ekstraPetrol;
     const pTot = Math.round(ritte.reduce((a, r) => a + r.totNou, 0));
+    const nogNodig = ritte.reduce((a, r) => a + (r.begroot - r.totNou), 0);
     // wenslys
     const wens = (data.wenslys || []).filter(w => w.Doen === 'Ja').map(w => {
       const lys = uit.filter(u => u.WensID === w.ID);
@@ -701,12 +707,17 @@ header .top #hModus{background:rgba(255,255,255,.28);font-weight:700}
     const kmpl = kmplW || num(inst2.KmPerLiter || 14) || 14;
     const prys = prysW || num(inst2.Petrolprys || 26.5) || 26.5;
     const randPerKm = prys / kmpl;
+    // tenk: die laaste volmaak (met liter) min die km wat sedertdien gelog is
+    const laasteVol = metL.slice().sort((x, y) => (y.Datum + y.Tyd).localeCompare(x.Datum + x.Tyd))[0];
+    const kmSedert = laasteVol ? kmLys.filter(u => u.Datum > laasteVol.Datum || (u.Datum === laasteVol.Datum && String(u.Tyd) > String(laasteVol.Tyd))).reduce((a, u) => a + num(u.Bedrag), 0) : 0;
+    const tankL = laasteVol ? Math.max(0, tag(laasteVol.Nota, 'L') - kmSedert / kmpl) : 0;
+    const tankR = tankL * (laasteVol ? num(laasteVol.Bedrag) / tag(laasteVol.Nota, 'L') : prys);
     const kmTot = kmLys.reduce((a, u) => a + num(u.Bedrag), 0);
     const kptEinde = (data.ritte || []).filter(r => /Kaapstad|stad/i.test(r.Rit)).reduce((a, r) => (r.Tot > a ? r.Tot : a), '2027-01-02');
     const kmKpt = kmLys.filter(u => u.Datum <= kptEinde).reduce((a, u) => a + num(u.Bedrag), 0);
     const kptBegroot = (data.ritte || []).filter(r => /Kaapstad|stad/i.test(r.Rit)).reduce((a, r) => a + num(r.Begroot), 0);
     const kmKptB = Math.round(kptBegroot / randPerKm);
-    return {kmplW, prysW, nTrip: metTrip.length, kmLys, kmTot, kmKpt, kmKptB, randPerKm, kmpl, prys, limiet, dae, vd, rye, poel: loop, perDag, petrol, pIn, ritte, pBegroot, pTot, wens, uWerklik, uDiff, uit, alles,
+    return {kmplW, prysW, nTrip: metTrip.length, kmLys, kmTot, kmKpt, kmKptB, randPerKm, kmpl, prys, limiet, dae, vd, rye, poel: loop, perDag, petrol, pIn, ritte, pBegroot, pTot, nogNodig, tankL, tankR, kmSedert, laasteVol, wens, uWerklik, uDiff, uit, alles,
             reks, totaal, verwagIn, kats, nieIngetik, plan, verwag, buffer, janDae, perDagJan, sDae, sRye, einde, pole, vanaf, kos, uitp, inst, reserwe, reserweOor, ekstraUit, ekstraKos, ekstraPetrol, naJan};
   }
 
@@ -821,17 +832,19 @@ header .top #hModus{background:rgba(255,255,255,.28);font-weight:700}
       '</div>';
     }).join('') || '<p class="muted">Niks op die wenslys nie.</p>';
     // petrol
+    $('pBeg').textContent = R(b.pBegroot);
     $('pIn').textContent = R(b.pIn);
-    $('pOor').textContent = R(b.pBegroot - b.pIn);
-    $('pTot').textContent = R(b.pTot);
-    const voor = b.pTot - b.pIn;
-    $('pVoorLbl').textContent = voor >= 0 ? 'Voor op petrol' : 'Agter op petrol';
-    $('pVoor').textContent = R(Math.abs(voor));
-    $('pVoor').className = 'v ' + (voor >= 0 ? 'good' : 'bad');
     const bar = $('pBar');
     bar.firstElementChild.style.width = (b.pBegroot ? Math.min(100, b.pIn * 100 / b.pBegroot) : 0) + '%';
-    bar.firstElementChild.style.background = b.pIn > b.pTot ? 'var(--coral)' : 'var(--ocean)';
-    bar.lastElementChild.style.left = 'calc(' + (b.pBegroot ? Math.min(100, b.pTot * 100 / b.pBegroot) : 0) + '% - 1px)';
+    bar.firstElementChild.style.background = b.pIn > b.pBegroot ? 'var(--coral)' : 'var(--ocean)';
+    $('pTenk').textContent = b.laasteVol ? R(b.tankR) : '–';
+    $('pTenkL').textContent = b.laasteVol ? 'sowat ' + dec(b.tankL, 0) + ' L: vol gemaak op ' + mooi(b.laasteVol.Datum) + (b.kmSedert ? ', ' + Math.round(b.kmSedert) + ' km sedertdien gelog' : ', nog geen km sedertdien gelog nie') : 'nog geen volmaak met liter nie';
+    $('pNodig').textContent = R(b.nogNodig);
+    const pOor = b.pBegroot - b.pIn, uitkom = pOor + b.tankR - b.nogNodig;
+    $('pUitkomLbl').textContent = 'Verwag aan die einde van die reis';
+    $('pUitkom').textContent = uitkom >= 0 ? R(uitkom) + ' oor' : R(-uitkom) + ' kort';
+    $('pUitkom').className = 'v ' + (uitkom >= 0 ? 'good' : 'bad');
+    $('pSom').textContent = R(pOor) + ' oor in die begroting + ' + R(b.tankR) + ' petrol in die tenk − ' + R(b.nogNodig) + ' nog nodig vir die ritte wat voorlê.';
     $('pRitte').innerHTML = '<tr><th>Rit</th><th class="r">Begroot</th></tr>' +
       b.ritte.map(r => '<tr><td>' + esc(r.rit) + '</td><td class="r">' + R(r.begroot) + '</td></tr>').join('') +
       '<tr><td><b>Totaal</b></td><td class="r"><b>' + R(b.pBegroot) + '</b></td></tr>';
