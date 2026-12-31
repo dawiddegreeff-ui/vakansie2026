@@ -206,7 +206,7 @@ header .top #hModus{background:rgba(255,255,255,.28);font-weight:700}
           <div class="stat"><div class="k">Werklike km per liter</div><div class="v" id="pKmpl">–</div></div>
           <div class="stat"><div class="k">Werklike prys per liter</div><div class="v" id="pPrys">–</div></div>
         </div>
-        <p class="muted" style="margin-top:8px">Die balk wys hoeveel van die petrolbegroting al gebruik is. "Nog nodig" is wat die ritte wat nog voorlê volgens die begroting kos. Petrol wat reeds in die tenk is, tel as geld wat julle nog het.</p>
+        <p class="muted" style="margin-top:8px">Die balk wys hoeveel van die petrolbegroting al gebruik is. "Nog nodig" is die beplande km van die ritte wat nog voorlê, maal wat elke km julle werklik kos. Petrol wat reeds in die tenk is, tel as geld wat julle nog het.</p>
       </div>
       <div class="card"><table id="pRitte"></table></div>
       <h2>Volgemaak</h2>
@@ -407,7 +407,7 @@ header .top #hModus{background:rgba(255,255,255,.28);font-weight:700}
   <p class="muted" style="margin-top:8px">Die deel-skakel bevat die geheime skakel en kode. Stuur dit net vir julle gesin.</p>
   <button class="btn ghost" id="iTerug">Terug</button>
   <button class="btn ghost" id="iUit" style="color:var(--bad)">Meld af op hierdie foon</button>
-  <p class="muted" style="margin-top:16px;text-align:center">App-weergawe 2026-12-31f</p>
+  <p class="muted" style="margin-top:16px;text-align:center">App-weergawe 2026-12-31g</p>
 </div>
 
 <nav id="nav" class="hide">
@@ -644,11 +644,10 @@ header .top #hModus{background:rgba(255,255,255,.28);font-weight:700}
       const van = parse(r.Van), tot = parse(r.Tot), nou = parse(vd);
       const n = Math.round((tot - van) / 864e5) + 1;
       const k = Math.min(n, Math.max(0, Math.round((nou - van) / 864e5) + 1));
-      return {rit: r.Rit, begroot: num(r.Begroot), totNou: num(r.Begroot) * k / n, van: r.Van, tot: r.Tot, begin: k > 0};
+      return {rit: r.Rit, begroot: num(r.Begroot), totNou: num(r.Begroot) * k / n, van: r.Van, tot: r.Tot, begin: k > 0, km: num(r.Km), deelOor: 1 - k / n};
     });
     const pBegroot = ritte.reduce((a, r) => a + r.begroot, 0) + ekstraPetrol;
     const pTot = Math.round(ritte.reduce((a, r) => a + r.totNou, 0));
-    const nogNodig = ritte.reduce((a, r) => a + (r.begroot - r.totNou), 0);
     // wenslys
     const wens = (data.wenslys || []).filter(w => w.Doen === 'Ja').map(w => {
       const lys = uit.filter(u => u.WensID === w.ID);
@@ -707,6 +706,9 @@ header .top #hModus{background:rgba(255,255,255,.28);font-weight:700}
     const kmpl = kmplW || num(inst2.KmPerLiter || 14) || 14;
     const prys = prysW || num(inst2.Petrolprys || 26.5) || 26.5;
     const randPerKm = prys / kmpl;
+    // Wat die ritte wat voorlê nog gaan kos: beplande km maal julle werklike koste per km; sonder km, die oorblywende randbegroting
+    ritte.forEach(r => { r.verwag = r.km > 0 ? r.km * r.deelOor * randPerKm : r.begroot - r.totNou; });
+    const nogNodig = ritte.reduce((a, r) => a + r.verwag, 0);
     // tenk: die laaste volmaak (met liter) min die km wat sedertdien gelog is
     const laasteVol = metL.slice().sort((x, y) => (y.Datum + y.Tyd).localeCompare(x.Datum + x.Tyd))[0];
     const kmSedert = laasteVol ? kmLys.filter(u => u.Datum > laasteVol.Datum || (u.Datum === laasteVol.Datum && String(u.Tyd) > String(laasteVol.Tyd))).reduce((a, u) => a + num(u.Bedrag), 0) : 0;
@@ -849,19 +851,23 @@ header .top #hModus{background:rgba(255,255,255,.28);font-weight:700}
     // Elke gelogde km gaan na die rit met die kortste datumreeks wat daardie dag insluit.
     const groepe = [];
     b.ritte.forEach(r => { const g = groepe.find(x => x.tot === r.tot && x.van <= r.tot && r.van <= x.tot);
-      if (g) { g.rit += ' en ' + r.rit.charAt(0).toLowerCase() + r.rit.slice(1); g.begroot += r.begroot; g.van = g.van < r.van ? g.van : r.van; g.begin = g.begin || r.begin; }
-      else groepe.push(Object.assign({}, r, {km: 0})); });
+      if (g) { g.rit += ' en ' + r.rit.charAt(0).toLowerCase() + r.rit.slice(1); g.begroot += r.begroot; g.van = g.van < r.van ? g.van : r.van; g.begin = g.begin || r.begin; g.verwag += r.verwag; g.planKm += r.km; }
+      else groepe.push(Object.assign({}, r, {km: 0, planKm: r.km})); });
     const lengte = g => (parse(g.tot) - parse(g.van)) / 864e5;
     b.kmLys.forEach(u => { const pas = groepe.filter(g => u.Datum >= g.van && u.Datum <= g.tot).sort((x, y) => lengte(x) - lengte(y))[0]; if (pas) pas.km += num(u.Bedrag); });
-    let tB = 0, tG = 0;
+    let tB = 0, tG = 0, tO = 0;
     const ryHtml = groepe.map(g => { const gebruik = g.km * b.randPerKm, oor = g.begroot - gebruik; tB += g.begroot; tG += gebruik;
       const ou = g.begin || g.km > 0;
-      return '<tr><td>' + esc(g.rit) + (ou ? '<div class="muted" style="font-size:12px">' + Math.round(g.km) + ' km gelog</div>' : '<div class="muted" style="font-size:12px">nog nie begin nie</div>') + '</td><td class="r">' + R(g.begroot) + '</td>' +
-        '<td class="r">' + (ou ? R(gebruik) : '–') + '</td><td class="r ' + (oor >= 0 ? 'good' : 'bad') + '"><b>' + (ou ? R(oor) : R(g.begroot)) + '</b></td></tr>'; }).join('');
+      const verwagOor = g.begroot - g.verwag;
+      tO += ou ? oor : verwagOor;
+      if (!ou) return '<tr><td>' + esc(g.rit) + '<div class="muted" style="font-size:12px">' + (g.planKm ? Math.round(g.planKm) + ' km beplan · verwag ±' + R(g.verwag) : 'nog nie begin nie') + '</div></td><td class="r">' + R(g.begroot) + '</td>' +
+        '<td class="r">–</td><td class="r ' + (verwagOor >= 0 ? 'good' : 'bad') + '"><b>' + R(verwagOor) + '</b></td></tr>';
+      return '<tr><td>' + esc(g.rit) + '<div class="muted" style="font-size:12px">' + Math.round(g.km) + ' km gelog</div></td><td class="r">' + R(g.begroot) + '</td>' +
+        '<td class="r">' + R(gebruik) + '</td><td class="r ' + (oor >= 0 ? 'good' : 'bad') + '"><b>' + R(oor) + '</b></td></tr>'; }).join('');
     $('pRitte').innerHTML = '<tr><th>Rit</th><th class="r">Begroot</th><th class="r">Gebruik</th><th class="r">Oor</th></tr>' + ryHtml +
       (b.ekstraPetrol ? '<tr><td>Uit die reserwe</td><td class="r">' + R(b.ekstraPetrol) + '</td><td class="r">–</td><td class="r good"><b>' + R(b.ekstraPetrol) + '</b></td></tr>' : '') +
-      '<tr><td><b>Totaal</b></td><td class="r"><b>' + R(tB + b.ekstraPetrol) + '</b></td><td class="r"><b>' + R(tG) + '</b></td><td class="r ' + (tB + b.ekstraPetrol - tG >= 0 ? 'good' : 'bad') + '"><b>' + R(tB + b.ekstraPetrol - tG) + '</b></td></tr>' +
-      '<tr><td colspan="4" class="muted" style="font-size:13px;padding-top:8px">"Gebruik" is die gelogde km maal wat elke km julle werklik kos (R ' + dec(b.randPerKm, 2) + ' per km volgens julle volmaak-syfers). Rooi beteken die rit het meer gekos as wat begroot is.</td></tr>';
+      '<tr><td><b>Totaal</b></td><td class="r"><b>' + R(tB + b.ekstraPetrol) + '</b></td><td class="r"><b>' + R(tG) + '</b></td><td class="r ' + (tO + b.ekstraPetrol >= 0 ? 'good' : 'bad') + '"><b>' + R(tO + b.ekstraPetrol) + '</b></td></tr>' +
+      '<tr><td colspan="4" class="muted" style="font-size:13px;padding-top:8px">"Gebruik" is die gelogde km maal wat elke km julle werklik kos (R ' + dec(b.randPerKm, 2) + ' per km volgens julle volmaak-syfers). Vir ritte wat nog voorlê, is "Oor" die begroting min wat die beplande km teen daardie koste per km gaan kos. Rooi beteken meer as wat begroot is.</td></tr>';
     const pl = b.petrol.slice().sort((x, y) => (y.Datum + y.Tyd).localeCompare(x.Datum + x.Tyd));
     $('pLog').innerHTML = pl.length ? '<table><tr><th>Datum</th><th class="r">Liter</th><th class="r">km/L</th><th class="r">Bedrag</th></tr>' +
       pl.map(u => { const L = tag(u.Nota, 'L'), t = tag(u.Nota, 'km');
