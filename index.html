@@ -62,6 +62,11 @@ nav button svg{width:24px;height:24px}
 nav button.on{color:var(--navy);font-weight:700}
 .toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:var(--navy);color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;z-index:9;opacity:0;transition:opacity .3s;pointer-events:none;max-width:90%}
 .toast.show{opacity:1}
+.huismodus .vakAlleen{display:none!important}
+.huisAlleen{display:none!important}
+.huismodus .huisAlleen{display:revert!important}
+header .top .knoppe{display:flex;gap:6px}
+header .top #hModus{background:rgba(255,255,255,.28);font-weight:700}
 .oplaai{position:fixed;left:0;right:0;top:0;background:#c77700;color:#fff;padding:10px 14px;font-size:14px;font-weight:600;text-align:center;z-index:10}
 .err{background:#FBE6DF;color:#8A3A25;border-radius:12px;padding:12px;margin-top:12px;font-size:14px}
 .hide{display:none!important}
@@ -89,13 +94,18 @@ nav button.on{color:var(--navy);font-weight:700}
 <!-- App -->
 <div id="app" class="hide">
   <header>
-    <div class="top"><span id="hWie"></span><button id="hInst" aria-label="Instellings">Instellings</button></div>
-    <div id="hEen">
+    <div class="top"><span id="hWie"></span><span class="knoppe"><button id="hModus" aria-label="Wissel tussen vakansie en huishouding">🏖 Vakansie</button><button id="hInst" aria-label="Instellings">Instellings</button></span></div>
+    <div class="huisAlleen" id="hHuis">
+      <div class="lbl" id="hHuisLbl">Huishouding</div>
+      <div class="pool" id="hHuisV">R 0</div>
+      <div class="sub" id="hHuisS"></div>
+    </div>
+    <div id="hEen" class="vakAlleen">
       <div class="lbl" id="hLbl">Poel tot vandag</div>
       <div class="pool" id="hPool">R 0</div>
       <div class="sub" id="hSub"></div>
     </div>
-    <div class="hpole hide" id="hTwee">
+    <div class="hpole hide vakAlleen" id="hTwee">
       <div><div class="k" id="hKosK">Kos-poel</div><div class="v" id="hKos">R 0</div><div class="s" id="hKosS"></div></div>
       <div><div class="k">Uitstappie-poel</div><div class="v" id="hUitV">R 0</div><div class="s" id="hUitS"></div></div>
     </div>
@@ -106,7 +116,7 @@ nav button.on{color:var(--navy);font-weight:700}
 
     <!-- Vandag -->
     <section id="tVandag">
-      <div class="card">
+      <div class="card vakAlleen">
         <div style="font-weight:700;color:var(--navy)" id="cKop">Hoe die poel groei</div>
         <svg id="chart" width="100%" viewBox="0 0 500 190" role="img" aria-label="Die poel dag vir dag"></svg>
         <div class="muted">Bo die stippellyn is julle voor; onder die lyn is julle agter.</div>
@@ -127,7 +137,7 @@ nav button.on{color:var(--navy);font-weight:700}
         <input type="date" id="eDatum">
         <label class="f">Soort</label>
         <div class="seg" id="eSoort">
-          <button data-v="Kos" class="on">Kos</button><button data-v="Uitstappie">Uitstappie</button><button data-v="Uiteet">Uiteet</button><button data-v="Lekkers">Lekkers</button><button data-v="Parkeer">Parkeer</button><button data-v="Huishoudelik">Huishoudelik</button><button data-v="Blyplek">Blyplek</button><button data-v="Ander">Ander</button>
+          <button data-v="Kos" class="on">Kos</button><button data-v="Uitstappie" class="vakAlleen">Uitstappie</button><button data-v="Uiteet">Uiteet</button><button data-v="Lekkers">Lekkers</button><button data-v="Parkeer">Parkeer</button><button data-v="Huishoudelik">Huishoudelik</button><button data-v="Blyplek" class="vakAlleen">Blyplek</button><button data-v="Petrol" class="huisAlleen">Petrol</button><button data-v="Vaste uitgawe" class="huisAlleen">Vaste uitgawe</button><button data-v="Kinders" class="huisAlleen">Kinders</button><button data-v="Ander">Ander</button>
         </div>
         <label class="f">Betaal uit (rekening of kontant)</label>
         <select class="rekSel"></select>
@@ -135,14 +145,20 @@ nav button.on{color:var(--navy);font-weight:700}
         <input type="number" id="eBedrag" inputmode="decimal" step="any" placeholder="0">
         <label class="f" for="eNota">Nota (opsioneel)</label>
         <input id="eNota" placeholder="bv. Pick n Pay, roomys en koffie" maxlength="80">
+        <div class="vakAlleen">
+        <label class="f" for="eModus">Vir die vakansie of die huishouding?</label>
+        <select id="eModus"><option value="vak">Vakansie</option><option value="huis">Huishouding (bv. 'n debietorder of intekening)</option></select>
+        <div id="eVakW">
         <label class="f" for="eWens">Teen 'n wenslys-item? (opsioneel)</label>
         <select id="eWens"><option value="">Nee, net 'n gewone uitgawe</option></select>
         <div id="ePoelW" class="hide"><label class="f" for="ePoel">Uit watter poel?</label>
         <select id="ePoel"><option value="uit">Uitstappie-poel</option><option value="kos">Kos-poel (bv. 'n ete in plaas van kruideniersware)</option><option value="geen">Nie uit die poele nie (bv. kinders se sakgeld)</option></select></div>
+        </div></div>
         <label class="f" for="eFoto">Strokie (opsioneel): neem 'n foto of kies uit die Gallery</label>
         <input type="file" id="eFoto" accept="image/*">
         <button class="btn" id="eVoeg">Voeg by</button>
-        <p class="muted" style="margin-top:10px"><b>Lekkers</b> is vir roomys, koffie en peuselgoed; <b>Parkeer</b> vir parkeergeld. Albei tel teen die R900 per dag. Kies 'n wenslys-item as die uitgawe deel van 'n beplande uitstappie is (bv. parkering by Lion's Head), dan tel dit ook by daardie item se begroting. <b>Huishoudelik</b> is vir toiletware, medisyne, doeke en sulke goed. Huishoudelik, Blyplek en Ander tel nie teen die R900 per dag nie, maar wel teen die saldo.</p>
+        <p class="muted huisAlleen" style="margin-top:10px"><b>Vaste uitgawe</b> is vir debietorders, intekeninge en lesse wat elke maand afgaan. <b>Kinders</b> is vir sakgeld, skool en aktiwiteite. Die maandbegroting per kategorie stel ons saam op wanneer julle tuis is.</p>
+        <p class="muted vakAlleen" style="margin-top:10px"><b>Lekkers</b> is vir roomys, koffie en peuselgoed; <b>Parkeer</b> vir parkeergeld. Albei tel teen die R900 per dag. Kies 'n wenslys-item as die uitgawe deel van 'n beplande uitstappie is (bv. parkering by Lion's Head), dan tel dit ook by daardie item se begroting. <b>Huishoudelik</b> is vir toiletware, medisyne, doeke en sulke goed. Huishoudelik, Blyplek en Ander tel nie teen die R900 per dag nie, maar wel teen die saldo.</p>
       </div>
     </section>
 
@@ -231,7 +247,7 @@ nav button.on{color:var(--navy);font-weight:700}
 
     <!-- Saldo -->
     <section id="tSaldo" class="hide">
-      <div class="card acc">
+      <div class="card acc vakAlleen">
         <div style="font-weight:700;color:var(--navy)">Begroting: kos en uitstappies</div>
         <p class="muted" style="margin-top:4px">Speel gerus met die bedrae: die voorskou verander dadelik, maar niks word gestoor voordat jy <b>Stoor begroting</b> druk nie.</p>
         <label class="f" for="bVanaf">Begin die poele op</label>
@@ -245,7 +261,7 @@ nav button.on{color:var(--navy);font-weight:700}
         <div id="bVoorskou" class="muted" style="margin-top:12px"></div>
         <button class="btn" id="bStoor">Stoor begroting</button>
       </div>
-      <div class="card acc hide" id="rKaart">
+      <div class="card acc hide vakAlleen" id="rKaart">
         <div style="font-weight:700;color:var(--navy)">Reserwe</div>
         <div class="v big" id="rOor" style="font-weight:800;color:var(--navy)">R 0</div>
         <div class="muted" id="rSub"></div>
@@ -279,6 +295,7 @@ nav button.on{color:var(--navy);font-weight:700}
         <input id="iNota" value="Salaris" maxlength="80">
         <button class="btn" id="iVoeg" style="background:var(--teal)">Stoor inkomste</button>
       </div>
+      <div class="vakAlleen">
       <h2>Globale oorsig</h2>
       <div class="card"><table id="sOorsig"></table>
         <p class="muted" style="margin-top:8px">"Nie ingetik nie" is die verskil wat met regstellings gevind is: geld wat uit die rekening is sonder dat dit in die app ingetik is.</p>
@@ -294,12 +311,23 @@ nav button.on{color:var(--navy);font-weight:700}
         </div>
         <p class="muted" style="margin-top:8px" id="sUitleg"></p>
       </div>
+      </div>
     </section>
 
     <!-- Lys -->
     <section id="tLys" class="hide">
+      <div class="vakAlleen">
       <h2>Dag vir dag</h2>
       <div class="card"><table id="lDae"></table></div>
+      </div>
+      <div class="huisAlleen">
+      <h2>Maand vir maand</h2>
+      <div class="card">
+        <select id="lMaandSel"></select>
+        <table id="lMaand" style="margin-top:10px"></table>
+        <p class="muted" style="margin-top:8px">Die begroting per kategorie stel ons saam op wanneer julle tuis is; dan kom daar 'n kolom "Begroot" en "Oor" by.</p>
+      </div>
+      </div>
       <h2>Alle inskrywings</h2>
       <p class="muted">Druk die × om 'n verkeerde inskrywing te verwyder.</p>
       <div class="card" id="lAlles"></div>
@@ -317,13 +345,13 @@ nav button.on{color:var(--navy);font-weight:700}
   <p class="muted" style="margin-top:8px">Die deel-skakel bevat die geheime skakel en kode. Stuur dit net vir julle gesin.</p>
   <button class="btn ghost" id="iTerug">Terug</button>
   <button class="btn ghost" id="iUit" style="color:var(--bad)">Meld af op hierdie foon</button>
-  <p class="muted" style="margin-top:16px;text-align:center">App-weergawe 2026-12-31b</p>
+  <p class="muted" style="margin-top:16px;text-align:center">App-weergawe 2026-12-31c</p>
 </div>
 
 <nav id="nav" class="hide">
   <button data-t="tVandag" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Vandag</button>
-  <button data-t="tUit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 20l6-12 4 6 3-4 5 10z"/></svg>Uitstappies</button>
-  <button data-t="tPetrol"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="3" width="10" height="18" rx="2"/><path d="M14 9h3l2 3v6a2 2 0 0 1-4 0v-3"/><path d="M7 7h4"/></svg>Petrol</button>
+  <button data-t="tUit" class="vakAlleen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 20l6-12 4 6 3-4 5 10z"/></svg>Uitstappies</button>
+  <button data-t="tPetrol" class="vakAlleen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="3" width="10" height="18" rx="2"/><path d="M14 9h3l2 3v6a2 2 0 0 1-4 0v-3"/><path d="M7 7h4"/></svg>Petrol</button>
   <button data-t="tSaldo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18"/><path d="M16 15h2"/></svg>Saldo</button>
   <button data-t="tLys"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 6h13M8 12h13M8 18h13"/><circle cx="4" cy="6" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="18" r="1"/></svg>Lys</button>
 </nav>
@@ -332,7 +360,7 @@ nav button.on{color:var(--navy);font-weight:700}
 <script>
 (() => {
   const $ = id => document.getElementById(id);
-  const LS = {url: 'vp_url', kode: 'vp_kode', wie: 'vp_wie', data: 'vp_data', rek: 'vp_rek', wag: 'vp_wag'};
+  const LS = {url: 'vp_url', kode: 'vp_kode', wie: 'vp_wie', data: 'vp_data', rek: 'vp_rek', wag: 'vp_wag', modus: 'vp_modus'};
   let cfg = {url: localStorage.getItem(LS.url) || '', kode: localStorage.getItem(LS.kode) || '', wie: localStorage.getItem(LS.wie) || ''};
   let data = null;
   try { data = JSON.parse(localStorage.getItem(LS.data) || 'null'); } catch (e) { data = null; }
@@ -350,10 +378,28 @@ nav button.on{color:var(--navy);font-weight:700}
   const mooi = s => { const d = parse(s); return DAE[d.getDay()] + ' ' + d.getDate() + ' ' + MAANDE[d.getMonth()]; };
   const vandag = () => iso(new Date());
   const tag = (n, k) => { const m = String(n || '').match(new RegExp('\\[' + k + ':([\\d.]+)\\]')); return m ? Number(m[1]) : 0; };
-  const notaSkoon = n => String(n || '').replace(/\s*\[(L|km):[\d.]+\]/g, '').replace(/\s*\[poel:\w+\]/g, '').replace(/\s*\[na:\w+\]/g, '').trim();
+  const notaSkoon = n => String(n || '').replace(/\s*\[(L|km):[\d.]+\]/g, '').replace(/\s*\[(poel|modus):\w+\]/g, '').replace(/\s*\[na:\w+\]/g, '').trim();
   const uitKospoel = u => /\[poel:kos\]/.test(String(u.Nota || ''));
   // [poel:geen]: apart betaal (bv. kinders se sakgeld), tel nie teen die vakansiepoele nie.
-  const geenPoel = u => /\[poel:geen\]/.test(String(u.Nota || ''));
+  const geenTag = u => /\[poel:geen\]/.test(String(u.Nota || ''));
+  // Modus: elke inskrywing is vakansie of huishouding. 'n [modus:huis|vak]-merker in die nota wen;
+  // anders tel alles binne die vakansiedatums (Begin tot Einde) as vakansie en alles daarbuite as huishouding.
+  const vakBegin = () => (data && data.instellings && data.instellings.Begin) || '2026-12-19';
+  const vakEinde = () => (data && data.instellings && data.instellings.Einde) || '2027-01-08';
+  const modusTag = u => ((String(u.Nota || '').match(/\[modus:(huis|vak)\]/) || [])[1] || '');
+  const isHuis = u => { const t = modusTag(u); if (t) return t === 'huis'; return u.Datum < vakBegin() || u.Datum > vakEinde(); };
+  const geenPoel = u => geenTag(u) || isHuis(u);
+  const GEEN_UIT = ['Km', 'Inkomste', 'Regstelling', 'Toewysing', 'Poel op nul'];
+  let modus = 'vak';
+  function kryModus() {
+    try {
+      const m = JSON.parse(localStorage.getItem(LS.modus) || 'null');
+      // 'n keuse vir "vakansie" wat tydens die vakansie gemaak is, verval ná die einddatum
+      if (m && (m.m === 'huis' || m.m === 'vak') && !(m.m === 'vak' && m.d <= vakEinde() && vandag() > vakEinde())) return m.m;
+    } catch (e) { /* ignoreer */ }
+    return vandag() > vakEinde() ? 'huis' : 'vak';
+  }
+  let huisMaand = '';
   const dec = (n, d) => n.toFixed(d).replace('.', ',');
   const toast = t => { const el = $('toast'); el.textContent = t; el.classList.add('show'); setTimeout(() => el.classList.remove('show'), 2200); };
   const showErr = t => { const el = $('err'); el.textContent = t; el.classList.toggle('hide', !t); };
@@ -490,7 +536,8 @@ nav button.on{color:var(--navy);font-weight:700}
     const dae = [];
     for (let d = parse(begin); iso(d) <= einde; d.setDate(d.getDate() + 1)) dae.push(iso(d));
     const vd = vandag();
-    const uit = data.uitgawes || [];
+    const alles = data.uitgawes || [];
+    const uit = alles.filter(u => !isHuis(u));
     const POEL = ['Kos', 'Uitstappie', 'Uiteet', 'Lekkers', 'Parkeer'];
     const daagliks = uit.filter(u => POEL.includes(u.Soort));
     const perDag = new Map(dae.map(d => [d, 0]));
@@ -555,7 +602,7 @@ nav button.on{color:var(--navy);font-weight:700}
     const rekVan = u => u.Rekening || eerste;
     const teken_ = u => (u.Soort === 'Km' || u.Soort === 'Poel op nul' || u.Soort === 'Toewysing') ? 0 : (u.Soort === 'Inkomste' || u.Soort === 'Regstelling' ? num(u.Bedrag) : -num(u.Bedrag));
     reks.forEach(r => {
-      const sy = uit.filter(u => rekVan(u) === r.naam);
+      const sy = alles.filter(u => rekVan(u) === r.naam);
       r.inkomste = sy.filter(u => u.Soort === 'Inkomste').reduce((a, u) => a + num(u.Bedrag), 0);
       r.reg = sy.filter(u => u.Soort === 'Regstelling').reduce((a, u) => a + num(u.Bedrag), 0);
       r.uit = sy.filter(u => u.Soort !== 'Inkomste' && u.Soort !== 'Regstelling' && u.Soort !== 'Km' && u.Soort !== 'Poel op nul' && u.Soort !== 'Toewysing').reduce((a, u) => a + num(u.Bedrag), 0);
@@ -585,7 +632,7 @@ nav button.on{color:var(--navy);font-weight:700}
     const perDagJan = Math.floor((verwag - buffer) / janDae);
     const sDae = []; for (let d = parse(begin); iso(d) <= sEinde; d.setDate(d.getDate() + 1)) sDae.push(iso(d));
     const beginTot = familie.reduce((a, r) => a + r.begin, 0);
-    const sRye = sDae.filter(d => d <= vd).map(d => ({d, s: beginTot + uit.filter(u => u.Datum <= d && !apartNaam.has(rekVan(u))).reduce((a, u) => a + teken_(u), 0)}));
+    const sRye = sDae.filter(d => d <= vd).map(d => ({d, s: beginTot + alles.filter(u => u.Datum <= d && !apartNaam.has(rekVan(u))).reduce((a, u) => a + teken_(u), 0)}));
     // km
     const kmLys = uit.filter(u => u.Soort === 'Km');
     const metL = petrol.filter(u => tag(u.Nota, 'L') > 0);
@@ -602,13 +649,19 @@ nav button.on{color:var(--navy);font-weight:700}
     const kmKpt = kmLys.filter(u => u.Datum <= kptEinde).reduce((a, u) => a + num(u.Bedrag), 0);
     const kptBegroot = (data.ritte || []).filter(r => /Kaapstad|stad/i.test(r.Rit)).reduce((a, r) => a + num(r.Begroot), 0);
     const kmKptB = Math.round(kptBegroot / randPerKm);
-    return {kmplW, prysW, nTrip: metTrip.length, kmLys, kmTot, kmKpt, kmKptB, randPerKm, kmpl, prys, limiet, dae, vd, rye, poel: loop, perDag, petrol, pIn, ritte, pBegroot, pTot, wens, uWerklik, uDiff, uit,
+    return {kmplW, prysW, nTrip: metTrip.length, kmLys, kmTot, kmKpt, kmKptB, randPerKm, kmpl, prys, limiet, dae, vd, rye, poel: loop, perDag, petrol, pIn, ritte, pBegroot, pTot, wens, uWerklik, uDiff, uit, alles,
             reks, totaal, verwagIn, kats, nieIngetik, plan, verwag, buffer, janDae, perDagJan, sDae, sRye, einde, pole, vanaf, kos, uitp, inst, reserwe, reserweOor, ekstraUit, ekstraKos, ekstraPetrol, naJan};
   }
 
   // ---------- teken ----------
   function teken() {
     if (!data) return;
+    modus = kryModus();
+    document.body.classList.toggle('huismodus', modus === 'huis');
+    $('hModus').textContent = modus === 'huis' ? '🏠 Huishouding' : '🏖 Vakansie';
+    if (modus === 'huis' && (!$('tUit').classList.contains('hide') || !$('tPetrol').classList.contains('hide'))) $('nav').querySelector('[data-t="tVandag"]').click();
+    if (modus === 'huis' && ['Uitstappie', 'Blyplek'].includes(soort)) $('eSoort').querySelector('[data-v="Kos"]').click();
+    if (modus === 'vak' && ['Petrol', 'Vaste uitgawe', 'Kinders'].includes(soort)) $('eSoort').querySelector('[data-v="Kos"]').click();
     const b = bereken();
     const name = b.reks.map(r => r.naam);
     if (!name.includes(rek)) rek = name.includes(cfg.wie) ? cfg.wie : (name[0] || '');
@@ -766,9 +819,9 @@ nav button.on{color:var(--navy);font-weight:700}
     const POELS = ['Kos', 'Uitstappie', 'Uiteet', 'Lekkers', 'Parkeer'];
     const inskrywing = (u, metDatum) => '<div class="item"><div class="h"><div style="min-width:0">' +
       '<div class="t' + (u.Soort === 'Inkomste' ? ' inc' : '') + '">' + (notaSkoon(u.Nota) ? esc(notaSkoon(u.Nota)) : esc(u.Soort === 'Km' ? 'Rit' : u.Soort)) + '</div>' +
-      '<div class="muted">' + esc(u.Soort === 'Km' ? 'Rit' : u.Soort) + (POELS.includes(u.Soort) ? '' : (u.Soort === 'Km' ? '' : ((b.pole && u.Datum >= b.vanaf) ? ' (nie uit die poele nie)' : ' (nie teen R900)'))) +
+      '<div class="muted">' + esc(u.Soort === 'Km' ? 'Rit' : u.Soort) + ((POELS.includes(u.Soort) || isHuis(u)) ? '' : (u.Soort === 'Km' ? '' : ((b.pole && u.Datum >= b.vanaf) ? ' (nie uit die poele nie)' : ' (nie teen R900)'))) +
         (metDatum ? ' · ' + mooi(u.Datum) : '') + ' · ' + esc(u.Wie) + (u.Soort === 'Km' ? '' : ' · ' + (u.Rekening === 'Kontant' ? 'kontant' : esc(u.Rekening || '') + ' se rek.')) +
-        (u.WensID ? ' · ' + esc(wensNaam.get(u.WensID) || '') : '') + (uitKospoel(u) ? ' · uit kos-poel' : '') + (geenPoel(u) ? ' · apart, nie uit die poele nie' : '') + (tag(u.Nota, 'L') ? ' · ' + dec(tag(u.Nota, 'L'), 1) + ' L' : '') + (tag(u.Nota, 'km') ? ' · Trip ' + dec(tag(u.Nota, 'km'), 1) + ' km' : '') + '</div></div>' +
+        (u.WensID ? ' · ' + esc(wensNaam.get(u.WensID) || '') : '') + (uitKospoel(u) ? ' · uit kos-poel' : '') + (isHuis(u) ? ' · 🏠 huishouding' : (geenTag(u) ? ' · apart, nie uit die poele nie' : '')) + (tag(u.Nota, 'L') ? ' · ' + dec(tag(u.Nota, 'L'), 1) + ' L' : '') + (tag(u.Nota, 'km') ? ' · Trip ' + dec(tag(u.Nota, 'km'), 1) + ' km' : '') + '</div></div>' +
       '<div style="display:flex;align-items:center;gap:8px;flex-shrink:0"><b' + (u.Soort === 'Inkomste' ? ' class="inc"' : '') + '>' +
         (u.Soort === 'Km' ? dec(num(u.Bedrag), 1) + ' km' : (u.Soort === 'Inkomste' ? '+' : '') + 'R ' + num(u.Bedrag).toLocaleString('en-ZA', {minimumFractionDigits: 2, maximumFractionDigits: 2})) + '</b>' +
       (u.Strokie ? '<a class="small" href="' + esc(u.Strokie) + '" target="_blank" rel="noopener" aria-label="Wys strokie" style="text-decoration:none">📎</a>'
@@ -776,7 +829,8 @@ nav button.on{color:var(--navy);font-weight:700}
       '<button class="small" data-del="' + esc(u.ID) + '" aria-label="Verwyder">×</button></div></div></div>';
     const sorteer = a => a.slice().sort((x, y) => (y.Datum + y.Tyd).localeCompare(x.Datum + x.Tyd));
     // vandag se transaksies (vir die gekose datum)
-    const dagLys = sorteer(b.uit.filter(u => u.Datum === kies));
+    const vakLys = b.alles.filter(u => !isHuis(u) || (u.Datum >= vakBegin() && u.Datum <= vakEinde()));
+    const dagLys = sorteer(vakLys.filter(u => u.Datum === kies));
     const dagPoel = dagLys.filter(u => POELS.includes(u.Soort) && !geenPoel(u)).reduce((a, u) => a + num(u.Bedrag), 0);
     const kosDag = dagLys.filter(u => !geenPoel(u) && (u.Soort === 'Kos' || (POELS.includes(u.Soort) && uitKospoel(u)))).reduce((a, u) => a + num(u.Bedrag), 0);
     $('vLogKop').textContent = 'Transaksies op ' + mooi(kies) + (!dagLys.length ? '' : (b.pole && kies >= b.vanaf)
@@ -784,9 +838,9 @@ nav button.on{color:var(--navy);font-weight:700}
       : ' · teen R900: R ' + dagPoel.toLocaleString('en-ZA', {minimumFractionDigits: 2, maximumFractionDigits: 2}));
     $('vLog').innerHTML = dagLys.length ? dagLys.map(u => inskrywing(u, false)).join('') : '<p class="muted" style="margin-top:8px">Nog niks vir hierdie dag nie.</p>';
     // alle inskrywings, per dag gegroepeer
-    const datums = [...new Set(b.uit.map(u => u.Datum))].sort().reverse();
+    const datums = [...new Set(vakLys.map(u => u.Datum))].sort().reverse();
     $('lAlles').innerHTML = datums.length ? datums.map(d => {
-      const lys = sorteer(b.uit.filter(u => u.Datum === d));
+      const lys = sorteer(vakLys.filter(u => u.Datum === d));
       const sp = lys.filter(u => POELS.includes(u.Soort) && !geenPoel(u)).reduce((a, u) => a + num(u.Bedrag), 0);
       const binne = b.perDag.has(d);
       return '<div style="margin:14px 0 4px;padding-bottom:6px;border-bottom:2px solid var(--navy);display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap">' +
@@ -804,6 +858,51 @@ nav button.on{color:var(--navy);font-weight:700}
     document.querySelectorAll('.rekSel').forEach(sel => {
       sel.innerHTML = name.map(n => '<option' + (n === rek ? ' selected' : '') + '>' + esc(n) + '</option>').join('');
     });
+    if (modus === 'huis') tekenHuis(b, kies, inskrywing, sorteer);
+  }
+
+  // ---------- huishouding ----------
+  const MAANDE_VOL = ['Januarie', 'Februarie', 'Maart', 'April', 'Mei', 'Junie', 'Julie', 'Augustus', 'September', 'Oktober', 'November', 'Desember'];
+  const maandNaam = m => MAANDE_VOL[Number(m.slice(5, 7)) - 1] + ' ' + m.slice(0, 4);
+  function tekenHuis(b, kies, inskrywing, sorteer) {
+    const huis = b.alles.filter(u => isHuis(u) && !GEEN_UIT.includes(u.Soort));
+    const som = l => l.reduce((a, u) => a + num(u.Bedrag), 0);
+    const hierdie = vandag().slice(0, 7);
+    const maande = [...new Set(huis.map(u => String(u.Datum).slice(0, 7)).concat([hierdie]))].sort().reverse();
+    if (!huisMaand || !maande.includes(huisMaand)) huisMaand = hierdie;
+    const inMaand = m => huis.filter(u => String(u.Datum).slice(0, 7) === m);
+    // kop
+    $('hHuisLbl').textContent = 'Huishouding · ' + maandNaam(hierdie);
+    $('hHuisV').textContent = R(som(inMaand(hierdie)));
+    $('hHuisS').textContent = 'Spandeer hierdie maand. Die maandbegroting stel ons saam op wanneer julle tuis is.';
+    // vandag
+    const dag = sorteer(b.alles.filter(u => isHuis(u) && u.Datum === kies));
+    const dagSom = som(dag.filter(u => !GEEN_UIT.includes(u.Soort)));
+    $('vDagLbl').textContent = 'Spandeer op ' + mooi(kies);
+    $('vDag').textContent = R(dagSom);
+    $('vOorLbl').textContent = 'Hierdie maand';
+    $('vOor').textContent = R(som(inMaand(hierdie)));
+    $('vOor').className = 'v';
+    $('vLogKop').textContent = 'Transaksies op ' + mooi(kies) + (dag.length ? ' · ' + R(dagSom) : '');
+    $('vLog').innerHTML = dag.length ? dag.map(u => inskrywing(u, false)).join('') : '<p class="muted" style="margin-top:8px">Nog niks vir hierdie dag nie.</p>';
+    // lys: maand vir maand
+    $('lMaandSel').innerHTML = maande.map(m => '<option value="' + m + '"' + (m === huisMaand ? ' selected' : '') + '>' + maandNaam(m) + '</option>').join('');
+    const ml = inMaand(huisMaand);
+    const perSoort = new Map();
+    ml.forEach(u => perSoort.set(u.Soort, (perSoort.get(u.Soort) || 0) + num(u.Bedrag)));
+    const ink = som(b.alles.filter(u => isHuis(u) && u.Soort === 'Inkomste' && String(u.Datum).slice(0, 7) === huisMaand));
+    $('lMaand').innerHTML = '<tr><th>Kategorie</th><th class="r">Spandeer</th></tr>' +
+      [...perSoort.entries()].sort((x, y) => y[1] - x[1]).map(e => '<tr><td>' + esc(e[0] === 'Kos' ? 'Kos en kruideniers' : e[0]) + '</td><td class="r">' + R(e[1]) + '</td></tr>').join('') +
+      '<tr><td><b>Totaal</b></td><td class="r"><b>' + R(som(ml)) + '</b></td></tr>' +
+      (ink ? '<tr><td class="inc">Inkomste</td><td class="r inc">+' + R(ink) + '</td></tr>' : '');
+    const alleRye = b.alles.filter(u => isHuis(u) && String(u.Datum).slice(0, 7) === huisMaand);
+    const datums = [...new Set(alleRye.map(u => u.Datum))].sort().reverse();
+    $('lAlles').innerHTML = datums.length ? datums.map(d => {
+      const lys = sorteer(alleRye.filter(u => u.Datum === d));
+      return '<div style="margin:14px 0 4px;padding-bottom:6px;border-bottom:2px solid var(--navy);display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap">' +
+        '<b style="color:var(--navy)">' + mooi(d) + '</b><span class="muted">spandeer <b>' + R(som(lys.filter(u => !GEEN_UIT.includes(u.Soort)))) + '</b></span></div>' +
+        lys.map(u => inskrywing(u, false)).join('');
+    }).join('') : '<p class="muted">Nog niks vir ' + maandNaam(huisMaand) + ' ingetik nie.</p>';
   }
 
   function saldoGrafiek(b) {
@@ -912,14 +1011,26 @@ nav button.on{color:var(--navy);font-weight:700}
     [...$('eSoort').children].forEach(c => c.classList.toggle('on', c === k));
   });
   $('eDatum').addEventListener('change', teken);
+  $('eModus').addEventListener('change', () => $('eVakW').classList.toggle('hide', $('eModus').value === 'huis'));
+  $('lMaandSel').addEventListener('change', () => { huisMaand = $('lMaandSel').value; teken(); });
+  $('hModus').addEventListener('click', () => {
+    const nuut = modus === 'huis' ? 'vak' : 'huis';
+    localStorage.setItem(LS.modus, JSON.stringify({m: nuut, d: vandag()}));
+    teken(); window.scrollTo(0, 0);
+    toast(nuut === 'huis' ? 'Huishouding' : 'Vakansie');
+  });
   $('eVoeg').addEventListener('click', async () => {
     const bedrag = num($('eBedrag').value);
     if (!bedrag) { toast('Tik eers \'n bedrag in'); return; }
     const datum = $('eDatum').value || vandag(), foto = $('eFoto').files[0];
-    const nota = ($('eNota').value.trim() + ((!$('ePoelW').classList.contains('hide') && $('ePoel').value !== 'uit') ? ' [poel:' + $('ePoel').value + ']' : '')).trim();
-    const ok = await voegBy({datum, soort, bedrag, nota, wensId: $('eWens').value}, $('eVoeg'), R(bedrag) + ' bygevoeg');
+    const vir = modus === 'huis' ? 'huis' : $('eModus').value;
+    const binneVak = datum >= vakBegin() && datum <= vakEinde();
+    const modusMerk = (vir === 'huis' && binneVak) ? ' [modus:huis]' : ((vir === 'vak' && !binneVak) ? ' [modus:vak]' : '');
+    const poelMerk = (vir === 'vak' && !$('ePoelW').classList.contains('hide') && $('ePoel').value !== 'uit') ? ' [poel:' + $('ePoel').value + ']' : '';
+    const nota = ($('eNota').value.trim() + poelMerk + modusMerk).trim();
+    const ok = await voegBy({datum, soort, bedrag, nota, wensId: vir === 'vak' ? $('eWens').value : ''}, $('eVoeg'), R(bedrag) + ' bygevoeg' + (vir === 'huis' && modus === 'vak' ? ' (huishouding)' : ''));
     if (ok) {
-      $('eBedrag').value = ''; $('eNota').value = ''; $('eWens').value = ''; $('eFoto').value = ''; $('ePoel').value = 'uit';
+      $('eBedrag').value = ''; $('eNota').value = ''; $('eWens').value = ''; $('eFoto').value = ''; $('ePoel').value = 'uit'; $('eModus').value = 'vak'; $('eVakW').classList.remove('hide');
       if (foto && typeof ok === 'string') await laaiOp(ok, foto, 'strokie', datum + ' ' + soort + ' R' + bedrag + (nota ? ' ' + nota : ''));
       else if (foto) showErr('Die uitgawe is gestoor, maar die strokie nie: die sigblad se skrip ondersteun nog nie foto\'s nie.');
     }
