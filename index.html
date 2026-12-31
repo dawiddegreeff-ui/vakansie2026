@@ -317,7 +317,7 @@ nav button.on{color:var(--navy);font-weight:700}
   <p class="muted" style="margin-top:8px">Die deel-skakel bevat die geheime skakel en kode. Stuur dit net vir julle gesin.</p>
   <button class="btn ghost" id="iTerug">Terug</button>
   <button class="btn ghost" id="iUit" style="color:var(--bad)">Meld af op hierdie foon</button>
-  <p class="muted" style="margin-top:16px;text-align:center">App-weergawe 2026-12-30g</p>
+  <p class="muted" style="margin-top:16px;text-align:center">App-weergawe 2026-12-31a</p>
 </div>
 
 <nav id="nav" class="hide">
@@ -753,7 +753,7 @@ nav button.on{color:var(--navy);font-weight:700}
     const POELS = ['Kos', 'Uitstappie', 'Uiteet', 'Lekkers', 'Parkeer'];
     const inskrywing = (u, metDatum) => '<div class="item"><div class="h"><div style="min-width:0">' +
       '<div class="t' + (u.Soort === 'Inkomste' ? ' inc' : '') + '">' + (notaSkoon(u.Nota) ? esc(notaSkoon(u.Nota)) : esc(u.Soort === 'Km' ? 'Rit' : u.Soort)) + '</div>' +
-      '<div class="muted">' + esc(u.Soort === 'Km' ? 'Rit' : u.Soort) + (POELS.includes(u.Soort) ? '' : (u.Soort === 'Km' ? '' : ' (nie teen R900)')) +
+      '<div class="muted">' + esc(u.Soort === 'Km' ? 'Rit' : u.Soort) + (POELS.includes(u.Soort) ? '' : (u.Soort === 'Km' ? '' : ((b.pole && u.Datum >= b.vanaf) ? ' (nie uit die poele nie)' : ' (nie teen R900)'))) +
         (metDatum ? ' · ' + mooi(u.Datum) : '') + ' · ' + esc(u.Wie) + (u.Soort === 'Km' ? '' : ' · ' + (u.Rekening === 'Kontant' ? 'kontant' : esc(u.Rekening || '') + ' se rek.')) +
         (u.WensID ? ' · ' + esc(wensNaam.get(u.WensID) || '') : '') + (uitKospoel(u) ? ' · uit kos-poel' : '') + (geenPoel(u) ? ' · apart, nie uit die poele nie' : '') + (tag(u.Nota, 'L') ? ' · ' + dec(tag(u.Nota, 'L'), 1) + ' L' : '') + (tag(u.Nota, 'km') ? ' · Trip ' + dec(tag(u.Nota, 'km'), 1) + ' km' : '') + '</div></div>' +
       '<div style="display:flex;align-items:center;gap:8px;flex-shrink:0"><b' + (u.Soort === 'Inkomste' ? ' class="inc"' : '') + '>' +
@@ -777,8 +777,11 @@ nav button.on{color:var(--navy);font-weight:700}
       const sp = lys.filter(u => POELS.includes(u.Soort) && !geenPoel(u)).reduce((a, u) => a + num(u.Bedrag), 0);
       const binne = b.perDag.has(d);
       return '<div style="margin:14px 0 4px;padding-bottom:6px;border-bottom:2px solid var(--navy);display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap">' +
-        '<b style="color:var(--navy)">' + mooi(d) + '</b><span class="muted">teen R900: <b>R ' + sp.toLocaleString('en-ZA', {minimumFractionDigits: 2, maximumFractionDigits: 2}) + '</b>' +
-        (binne ? ' · oor <b class="' + (b.limiet - sp >= 0 ? 'good' : 'bad') + '">' + R(b.limiet - sp) + '</b>' : '') + '</span></div>' +
+        '<b style="color:var(--navy)">' + mooi(d) + '</b><span class="muted">' + ((b.pole && d >= b.vanaf)
+          ? (() => { const k = lys.filter(u => !geenPoel(u) && (u.Soort === 'Kos' || (POELS.includes(u.Soort) && uitKospoel(u)))).reduce((a, u) => a + num(u.Bedrag), 0);
+              return 'kos <b>' + R(k) + '</b> · uitstappies <b>' + R(sp - k) + '</b>'; })()
+          : 'teen R900: <b>R ' + sp.toLocaleString('en-ZA', {minimumFractionDigits: 2, maximumFractionDigits: 2}) + '</b>' +
+            (binne ? ' · oor <b class="' + (b.limiet - sp >= 0 ? 'good' : 'bad') + '">' + R(b.limiet - sp) + '</b>' : '')) + '</span></div>' +
         lys.map(u => inskrywing(u, false)).join('');
     }).join('') : '<p class="muted">Nog niks ingetik nie.</p>';
     const ew = $('eWens'), ewv = ew.value;
