@@ -186,6 +186,7 @@ header .top #hModus{background:rgba(255,255,255,.28);font-weight:700}
 
     <!-- Petrol -->
     <section id="tPetrol" class="hide">
+      <div class="vakAlleen">
       <div class="card">
         <div class="row">
           <div class="stat"><div class="k">Ingegooi</div><div class="v" id="pIn">R 0</div></div>
@@ -243,6 +244,62 @@ header .top #hModus{background:rgba(255,255,255,.28);font-weight:700}
         <button class="btn" id="kVoeg" style="background:var(--navy)">Stoor rit</button>
       </div>
       <div class="card" id="kLog"></div>
+      </div>
+      <div class="huisAlleen">
+      <div class="card">
+        <div class="row">
+          <div class="stat"><div class="k" id="hpInLbl">Ingegooi hierdie maand</div><div class="v" id="hpIn">R 0</div></div>
+          <div class="stat"><div class="k">Maandbegroting</div><div class="v" id="hpBeg">–</div></div>
+        </div>
+        <div class="bar" id="hpBar"><div style="width:0"></div></div>
+        <div class="row" style="margin-top:12px">
+          <div class="stat"><div class="k">Werklike km per liter</div><div class="v" id="hpKmpl">–</div></div>
+          <div class="stat"><div class="k">Werklike prys per liter</div><div class="v" id="hpPrys">–</div></div>
+        </div>
+        <p class="muted" style="margin-top:8px" id="hpUitleg">Die maandbegroting vir petrol stel ons saam op wanneer julle tuis is.</p>
+      </div>
+      <h2>Volgemaak</h2>
+      <div class="card">
+        <label class="f" for="hfDatum">Datum</label>
+        <input type="date" id="hfDatum">
+        <label class="f">Betaal uit (rekening of kontant)</label>
+        <select class="rekSel"></select>
+        <label class="f" for="hfBedrag">Bedrag (R)</label>
+        <input type="number" id="hfBedrag" inputmode="decimal" step="any" placeholder="0">
+        <label class="f" for="hfLiter">Liter ingegooi</label>
+        <input type="number" id="hfLiter" inputmode="decimal" step="0.01" placeholder="bv. 41.01">
+        <label class="f" for="hfTrip">Trip A-km sedert vorige volmaak</label>
+        <input type="number" id="hfTrip" inputmode="decimal" step="0.1" placeholder="bv. 433.8">
+        <p class="muted" style="margin-top:6px">Maak vol, tik die liter en Trip A in, en stel Trip A daarna terug na 0.</p>
+        <button class="btn coral" id="hfVoeg">Stoor volmaak</button>
+      </div>
+      <div class="card" id="hpLog"></div>
+      <h2>Ritte en logboek</h2>
+      <div class="card">
+        <div class="row">
+          <div class="stat"><div class="k" id="hkMaandLbl">Besigheid hierdie maand</div><div class="v" id="hkMaand">0 km</div></div>
+          <div class="stat"><div class="k" id="hkJaarLbl">Besigheid in die belastingjaar</div><div class="v" id="hkJaar">0 km</div></div>
+        </div>
+        <div class="muted" id="hkPer" style="margin-top:8px"></div>
+      </div>
+      <div class="card">
+        <label class="f" for="hkDatum">Datum</label>
+        <input type="date" id="hkDatum">
+        <label class="f" for="hkRit">Watter soort rit?</label>
+        <select id="hkRit"><option value="privaat">Privaat</option><option value="inventza">InventZA</option><option value="boogskiet">Boogskiet</option><option value="validate">Validate Global</option></select>
+        <label class="f" for="hkWaar">Waarheen en hoekom?</label>
+        <input id="hkWaar" placeholder="bv. Kimberley, kliënt besoek vir boë" maxlength="80">
+        <label class="f" for="hkKm">Km</label>
+        <input type="number" id="hkKm" inputmode="decimal" step="0.1" placeholder="0">
+        <label style="display:flex;gap:8px;align-items:center;margin-top:12px;font-size:15px"><input type="checkbox" id="hkHeen" style="width:22px;height:22px"> Heen en terug (tel die km dubbel)</label>
+        <label class="f" for="hkOdo">Odometer aan die einde van die rit (vir die logboek)</label>
+        <input type="number" id="hkOdo" inputmode="numeric" step="1" placeholder="bv. 48210">
+        <p class="muted" style="margin-top:6px">Vir 'n SARS-logboek het elke besigheidsrit die datum, waarheen en hoekom, die km en die odometer-lesing nodig.</p>
+        <button class="btn" id="hkVoeg" style="background:var(--navy)">Stoor rit</button>
+        <button class="btn ghost" id="hkCsv">Laai die belastingjaar se logboek af (CSV)</button>
+      </div>
+      <div class="card" id="hkLog"></div>
+      </div>
     </section>
 
     <!-- Saldo -->
@@ -345,13 +402,13 @@ header .top #hModus{background:rgba(255,255,255,.28);font-weight:700}
   <p class="muted" style="margin-top:8px">Die deel-skakel bevat die geheime skakel en kode. Stuur dit net vir julle gesin.</p>
   <button class="btn ghost" id="iTerug">Terug</button>
   <button class="btn ghost" id="iUit" style="color:var(--bad)">Meld af op hierdie foon</button>
-  <p class="muted" style="margin-top:16px;text-align:center">App-weergawe 2026-12-31c</p>
+  <p class="muted" style="margin-top:16px;text-align:center">App-weergawe 2026-12-31d</p>
 </div>
 
 <nav id="nav" class="hide">
   <button data-t="tVandag" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Vandag</button>
   <button data-t="tUit" class="vakAlleen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 20l6-12 4 6 3-4 5 10z"/></svg>Uitstappies</button>
-  <button data-t="tPetrol" class="vakAlleen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="3" width="10" height="18" rx="2"/><path d="M14 9h3l2 3v6a2 2 0 0 1-4 0v-3"/><path d="M7 7h4"/></svg>Petrol</button>
+  <button data-t="tPetrol"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="3" width="10" height="18" rx="2"/><path d="M14 9h3l2 3v6a2 2 0 0 1-4 0v-3"/><path d="M7 7h4"/></svg>Petrol</button>
   <button data-t="tSaldo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18"/><path d="M16 15h2"/></svg>Saldo</button>
   <button data-t="tLys"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 6h13M8 12h13M8 18h13"/><circle cx="4" cy="6" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="18" r="1"/></svg>Lys</button>
 </nav>
@@ -378,7 +435,7 @@ header .top #hModus{background:rgba(255,255,255,.28);font-weight:700}
   const mooi = s => { const d = parse(s); return DAE[d.getDay()] + ' ' + d.getDate() + ' ' + MAANDE[d.getMonth()]; };
   const vandag = () => iso(new Date());
   const tag = (n, k) => { const m = String(n || '').match(new RegExp('\\[' + k + ':([\\d.]+)\\]')); return m ? Number(m[1]) : 0; };
-  const notaSkoon = n => String(n || '').replace(/\s*\[(L|km):[\d.]+\]/g, '').replace(/\s*\[(poel|modus):\w+\]/g, '').replace(/\s*\[na:\w+\]/g, '').trim();
+  const notaSkoon = n => String(n || '').replace(/\s*\[(L|km|odo):[\d.]+\]/g, '').replace(/\s*\[(poel|modus|rit):\w+\]/g, '').replace(/\s*\[na:\w+\]/g, '').trim();
   const uitKospoel = u => /\[poel:kos\]/.test(String(u.Nota || ''));
   // [poel:geen]: apart betaal (bv. kinders se sakgeld), tel nie teen die vakansiepoele nie.
   const geenTag = u => /\[poel:geen\]/.test(String(u.Nota || ''));
@@ -659,7 +716,7 @@ header .top #hModus{background:rgba(255,255,255,.28);font-weight:700}
     modus = kryModus();
     document.body.classList.toggle('huismodus', modus === 'huis');
     $('hModus').textContent = modus === 'huis' ? '🏠 Huishouding' : '🏖 Vakansie';
-    if (modus === 'huis' && (!$('tUit').classList.contains('hide') || !$('tPetrol').classList.contains('hide'))) $('nav').querySelector('[data-t="tVandag"]').click();
+    if (modus === 'huis' && !$('tUit').classList.contains('hide')) $('nav').querySelector('[data-t="tVandag"]').click();
     if (modus === 'huis' && ['Uitstappie', 'Blyplek'].includes(soort)) $('eSoort').querySelector('[data-v="Kos"]').click();
     if (modus === 'vak' && ['Petrol', 'Vaste uitgawe', 'Kinders'].includes(soort)) $('eSoort').querySelector('[data-v="Kos"]').click();
     const b = bereken();
@@ -903,6 +960,52 @@ header .top #hModus{background:rgba(255,255,255,.28);font-weight:700}
         '<b style="color:var(--navy)">' + mooi(d) + '</b><span class="muted">spandeer <b>' + R(som(lys.filter(u => !GEEN_UIT.includes(u.Soort)))) + '</b></span></div>' +
         lys.map(u => inskrywing(u, false)).join('');
     }).join('') : '<p class="muted">Nog niks vir ' + maandNaam(huisMaand) + ' ingetik nie.</p>';
+    tekenHuisPetrol(b, sorteer);
+  }
+
+  const RITNAAM = {privaat: 'Privaat', inventza: 'InventZA', boogskiet: 'Boogskiet', validate: 'Validate Global'};
+  const ritSoort = u => ((String(u.Nota || '').match(/\[rit:(\w+)\]/) || [])[1] || 'privaat');
+  // SA-belastingjaar: 1 Maart tot einde Februarie
+  const belJaar = d => { const j = Number(d.slice(0, 4)), m = Number(d.slice(5, 7)); const b = m >= 3 ? j : j - 1; return {van: b + '-03-01', tot: (b + 1) + '-02-29', naam: 'Mrt ' + b + ' – Feb ' + (b + 1)}; };
+  function tekenHuisPetrol(b, sorteer) {
+    const hierdie = vandag().slice(0, 7);
+    const pet = b.alles.filter(u => isHuis(u) && u.Soort === 'Petrol');
+    const maandPet = pet.filter(u => String(u.Datum).slice(0, 7) === hierdie);
+    const pIn = maandPet.reduce((a, u) => a + num(u.Bedrag), 0);
+    $('hpInLbl').textContent = 'Ingegooi in ' + maandNaam(hierdie);
+    $('hpIn').textContent = R(pIn);
+    const beg = num((b.inst || {}).HuisPetrol || 0);
+    $('hpBeg').textContent = beg ? R(beg) : '–';
+    $('hpBar').firstElementChild.style.width = (beg ? Math.min(100, pIn * 100 / beg) : 0) + '%';
+    $('hpBar').firstElementChild.style.background = beg && pIn > beg ? 'var(--coral)' : 'var(--ocean)';
+    $('hpUitleg').textContent = beg ? R(beg - pIn) + ' oor vir petrol in ' + maandNaam(hierdie) + '.' : 'Die maandbegroting vir petrol stel ons saam op wanneer julle tuis is.';
+    const metL = pet.filter(u => tag(u.Nota, 'L') > 0), metT = metL.filter(u => tag(u.Nota, 'km') > 0);
+    const sL = metL.reduce((a, u) => a + tag(u.Nota, 'L'), 0), sTL = metT.reduce((a, u) => a + tag(u.Nota, 'L'), 0);
+    $('hpKmpl').textContent = sTL ? dec(metT.reduce((a, u) => a + tag(u.Nota, 'km'), 0) / sTL, 1) + ' km/L' : '–';
+    $('hpPrys').textContent = sL ? 'R ' + dec(metL.reduce((a, u) => a + num(u.Bedrag), 0) / sL, 2) : '–';
+    const pl = sorteer(pet).slice(0, 12);
+    $('hpLog').innerHTML = pl.length ? '<table><tr><th>Datum</th><th class="r">Liter</th><th class="r">km/L</th><th class="r">Bedrag</th></tr>' +
+      pl.map(u => { const L = tag(u.Nota, 'L'), t = tag(u.Nota, 'km');
+        return '<tr><td>' + mooi(u.Datum) + '<div class="muted" style="font-size:12px">' + esc(u.Wie) + '</div></td><td class="r">' + (L ? dec(L, 1) : '–') + '</td><td class="r">' + (L && t ? dec(t / L, 1) : '–') + '</td><td class="r">' + R(num(u.Bedrag)) + '</td></tr>'; }).join('') + '</table>'
+      : '<p class="muted">Nog geen volmaak tuis gestoor nie.</p>';
+    // ritte
+    const km = b.alles.filter(u => isHuis(u) && u.Soort === 'Km');
+    const bj = belJaar(vandag());
+    const bes = km.filter(u => ritSoort(u) !== 'privaat');
+    const kmS = l => l.reduce((a, u) => a + num(u.Bedrag), 0);
+    const km1 = n => (Math.round(n * 10) / 10).toLocaleString('en-ZA') + ' km';
+    $('hkMaandLbl').textContent = 'Besigheid in ' + maandNaam(hierdie);
+    $('hkMaand').textContent = km1(kmS(bes.filter(u => String(u.Datum).slice(0, 7) === hierdie)));
+    $('hkJaarLbl').textContent = 'Besigheid, belastingjaar ' + bj.naam;
+    const jaar = km.filter(u => u.Datum >= bj.van && u.Datum <= bj.tot);
+    $('hkJaar').textContent = km1(kmS(jaar.filter(u => ritSoort(u) !== 'privaat')));
+    const per = Object.keys(RITNAAM).map(k => [k, kmS(jaar.filter(u => ritSoort(u) === k))]).filter(e => e[1] > 0);
+    const totJ = kmS(jaar);
+    $('hkPer').textContent = per.length ? 'Hierdie belastingjaar: ' + per.map(e => RITNAAM[e[0]] + ' ' + km1(e[1])).join(' · ') + (totJ ? ' (besigheid ' + Math.round(kmS(jaar.filter(u => ritSoort(u) !== 'privaat')) * 100 / totJ) + '% van alle gelogde km)' : '') : 'Nog geen ritte tuis gelog nie.';
+    const kl = sorteer(km).slice(0, 20);
+    $('hkLog').innerHTML = kl.length ? '<table><tr><th>Datum</th><th>Rit</th><th class="r">Km</th></tr>' +
+      kl.map(u => '<tr><td>' + mooi(u.Datum) + '</td><td>' + esc(notaSkoon(u.Nota)) + '<div class="muted" style="font-size:12px">' + RITNAAM[ritSoort(u)] + (tag(u.Nota, 'odo') ? ' · odometer ' + tag(u.Nota, 'odo').toLocaleString('en-ZA') : '') + ' · ' + esc(u.Wie) + '</div></td><td class="r">' + km1(num(u.Bedrag)) + '</td></tr>').join('') + '</table>'
+      : '<p class="muted">Nog geen ritte tuis gelog nie.</p>';
   }
 
   function saldoGrafiek(b) {
@@ -1011,6 +1114,43 @@ header .top #hModus{background:rgba(255,255,255,.28);font-weight:700}
     [...$('eSoort').children].forEach(c => c.classList.toggle('on', c === k));
   });
   $('eDatum').addEventListener('change', teken);
+  const huisMerk = d => (d >= vakBegin() && d <= vakEinde()) ? ' [modus:huis]' : '';
+  $('hfVoeg').addEventListener('click', async () => {
+    const bedrag = num($('hfBedrag').value);
+    if (!bedrag) { toast('Tik eers \'n bedrag in'); return; }
+    const L = num($('hfLiter').value), t = num($('hfTrip').value);
+    if (t > 0 && !(L > 0)) { toast('Tik ook die liter in om km per liter te kan reken'); return; }
+    const datum = $('hfDatum').value || vandag();
+    const nota = ((L > 0 ? '[L:' + L + ']' : '') + (t > 0 ? ' [km:' + t + ']' : '') + huisMerk(datum)).trim();
+    const ok = await voegBy({datum, soort: 'Petrol', bedrag, nota}, $('hfVoeg'), 'Volmaak van ' + R(bedrag) + ' gestoor');
+    if (ok) { $('hfBedrag').value = ''; $('hfLiter').value = ''; $('hfTrip').value = ''; }
+  });
+  $('hkVoeg').addEventListener('click', async () => {
+    let km = num($('hkKm').value);
+    if (!(km > 0)) { toast('Tik eers die km in'); return; }
+    const rit = $('hkRit').value, waar = $('hkWaar').value.trim();
+    if (rit !== 'privaat' && !waar) { toast('Vir die logboek: tik in waarheen en hoekom'); return; }
+    if ($('hkHeen').checked) km = km * 2;
+    km = Math.round(km * 10) / 10;
+    const datum = $('hkDatum').value || vandag(), odo = Math.round(num($('hkOdo').value));
+    const nota = (waar + (rit !== 'privaat' ? ' [rit:' + rit + ']' : '') + (odo > 0 ? ' [odo:' + odo + ']' : '') + huisMerk(datum)).trim();
+    const ok = await voegBy({datum, soort: 'Km', bedrag: km, nota}, $('hkVoeg'), km + ' km gestoor');
+    if (ok) { $('hkKm').value = ''; $('hkWaar').value = ''; $('hkOdo').value = ''; $('hkHeen').checked = false; $('hkRit').value = 'privaat'; }
+  });
+  $('hkCsv').addEventListener('click', () => {
+    if (!data) return;
+    const bj = belJaar(vandag());
+    const rye = (data.uitgawes || []).filter(u => isHuis(u) && u.Soort === 'Km' && u.Datum >= bj.van && u.Datum <= bj.tot && ritSoort(u) !== 'privaat')
+      .sort((x, y) => (x.Datum + x.Tyd).localeCompare(y.Datum + y.Tyd));
+    if (!rye.length) { toast('Nog geen besigheidsritte in hierdie belastingjaar nie'); return; }
+    const q = v => '"' + String(v ?? '').replace(/"/g, '""') + '"';
+    const csv = ['Datum,Odometer einde,Km,Waarheen en hoekom,Besigheid,Bestuurder']
+      .concat(rye.map(u => [u.Datum, tag(u.Nota, 'odo') || '', num(u.Bedrag), notaSkoon(u.Nota), RITNAAM[ritSoort(u)], u.Wie].map(q).join(','))).join('\r\n');
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob(['\ufeff' + csv], {type: 'text/csv;charset=utf-8'}));
+    a.download = 'Logboek ' + bj.naam.replace(/ – /, ' tot ') + '.csv';
+    document.body.appendChild(a); a.click(); a.remove();
+  });
   $('eModus').addEventListener('change', () => $('eVakW').classList.toggle('hide', $('eModus').value === 'huis'));
   $('lMaandSel').addEventListener('change', () => { huisMaand = $('lMaandSel').value; teken(); });
   $('hModus').addEventListener('click', () => {
@@ -1153,7 +1293,7 @@ header .top #hModus{background:rgba(255,255,255,.28);font-weight:700}
   });
 
   // ---------- begin ----------
-  $('eDatum').value = vandag(); $('fDatum').value = vandag(); $('iDatum').value = vandag(); $('kDatum').value = vandag();
+  $('eDatum').value = vandag(); $('fDatum').value = vandag(); $('iDatum').value = vandag(); $('kDatum').value = vandag(); $('hfDatum').value = vandag(); $('hkDatum').value = vandag();
   if (!cfg.url || !cfg.kode) { $('sUrl').value = cfg.url; $('sKode').value = cfg.kode; wys('setup'); }
   else if (!cfg.wie) { $('sUrl').value = cfg.url; $('sKode').value = cfg.kode; wys('setup'); }
   else { wys('app'); teken(); oplaaiBalk(); laai(); }
